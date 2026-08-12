@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.certificates') }} — acme-deployer{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>{{ t('nav.certificates') }}</h1>
+    <p class="page-subtitle">{{ t('cert.subtitle') }}</p>
+  </div>
+  <div class="page-header-actions">
+    <a href="/certificates/new" class="btn btn-primary">+ {{ t('common.add') }}</a>
+  </div>
+</div>
+
+{% for cert in certs %}
+<div class="item-card" id="cert-card-{{ cert.name | replace('.', '_') | replace('*', 'wildcard') }}">
+  <div style="display:flex; align-items:flex-start; gap:0.875rem; flex:1; min-width:0">
+    <div class="item-card-icon">🔐</div>
+    <div class="item-card-body">
+      <div class="item-card-title mono">{{ cert.name }}</div>
+      <div class="item-card-meta">
+        <span class="item-card-meta-row mono" style="font-size:0.775rem; color:var(--text-muted)">
+          {{ cert.domains | join(', ') }}
+        </span>
+        <span class="item-card-meta-row">
+          <span style="color:var(--text-subtle)">Provider:</span>
+          <span class="mono">{{ cert.dns_provider }}</span>
+          {% if cert.credential_name %}
+          <span style="color:var(--text-muted)">·</span>
+          <span>{{ cert.credential_name }}</span>
+          {% endif %}
+        </span>
+      </div>
+    </div>
+  </div>
+  <div class="item-card-actions">
+    <a href="/certificates/{{ cert.name }}/edit" class="btn btn-sm btn-secondary">{{ t('common.edit') }}</a>
+    <button class="btn btn-sm btn-danger"
+            type="button"
+            data-cert="{{ cert.name }}"
+            onclick="openDeleteModal(this.dataset.cert, '#cert-card-'+this.dataset.cert.replace(/\./g,'_').replace(/\*/g,'wildcard'), 'outerHTML')">
+      {{ t('common.delete') }}
+    </button>
+  </div>
+</div>
+{% else %}
+<div style="background:var(--surface); border:1px solid var(--border); border-radius:var(--radius)">
+  <div class="empty-state">
+    <div class="empty-state-icon">🔐</div>
+    <div class="empty-state-title">{{ t('cert.empty.title') }}</div>
+    <div class="empty-state-text">{{ t('cert.empty.list') }}</div>
+    <a href="/certificates/new" class="btn btn-primary">+ {{ t('common.add') }}</a>
+  </div>
+</div>
+{% endfor %}
+
+{% include "partials/delete_cert_modal.html" %}
+{% endblock %}

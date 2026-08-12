@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}{{ t('sharepoint.key.title') }} — acme-deployer{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>{{ t('sharepoint.key.title') }}</h1>
+  <p class="page-header-sub">{{ t('sharepoint.key.subtitle') }}</p>
+</div>
+
+<div class="card" style="max-width:780px">
+  <div style="background:var(--warning-bg); border:1px solid var(--warning-border); color:var(--warning-text); padding:0.85rem 1rem; border-radius:var(--radius-sm); margin-bottom:1.25rem; font-size:0.9rem">
+    <strong>{{ t('sharepoint.key.warning_title') }}</strong>
+    <div style="margin-top:0.35rem">{{ t('sharepoint.key.warning_body') }}</div>
+  </div>
+
+  <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:0.4rem">{{ t('sharepoint.key.label') }}</p>
+  <div class="backup-key-display">
+    <code class="backup-key-value">{{ key_hex }}</code>
+    <button type="button" class="btn btn-secondary backup-key-copy"
+            data-copy="{{ key_hex }}"
+            data-copied-label="{{ t('common.copied') }}">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="9" y="9" width="13" height="13" rx="2"/>
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+      </svg>
+      <span class="backup-key-copy-label">{{ t('common.copy') }}</span>
+    </button>
+  </div>
+
+  <div style="margin:1.25rem 0">
+    <a href="/backup/sharepoint/wizard/key/emergency-kit"
+       class="btn btn-secondary"
+       download>
+      ⬇ {{ t('sharepoint.key.download_kit') }}
+    </a>
+    <span style="color:var(--text-muted); font-size:0.82rem; margin-left:0.6rem">
+      {{ t('sharepoint.key.download_kit_hint') }}
+    </span>
+  </div>
+
+  {% if error %}
+    <p style="color:var(--danger); margin:0.5rem 0 1rem; font-size:0.88rem">{{ error }}</p>
+  {% endif %}
+
+  <form method="post" action="/backup/sharepoint/wizard/key/confirm">
+    {{ csrf_input() }}
+    <label style="display:flex; align-items:flex-start; gap:0.5rem; padding:0.7rem; background:var(--bg); border:1px solid var(--border); border-radius:var(--radius-sm); cursor:pointer; margin-bottom:1rem">
+      <input type="checkbox" name="key_saved" value="1" required style="margin-top:3px">
+      <span style="font-size:0.9rem">{{ t('sharepoint.key.confirm_label') }}</span>
+    </label>
+
+    <button type="submit" class="btn btn-primary">{{ t('sharepoint.key.proceed') }}</button>
+  </form>
+</div>
+
+<script>
+(function () {
+  document.querySelectorAll('.backup-key-copy').forEach(function (btn) {
+    btn.addEventListener('click', async function () {
+      var text = btn.dataset.copy || '';
+      var label = btn.querySelector('.backup-key-copy-label');
+      var orig = label ? label.textContent : '';
+      try { await navigator.clipboard.writeText(text); }
+      catch (e) {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+      if (label) {
+        label.textContent = btn.dataset.copiedLabel || 'Copied';
+        setTimeout(function () { label.textContent = orig; }, 1500);
+      }
+    });
+  });
+})();
+</script>
+{% endblock %}

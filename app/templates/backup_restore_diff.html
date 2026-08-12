@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ t('restore.review_title') }} — acme-deployer{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>{{ t('restore.review_title') }}</h1>
+    <p class="page-subtitle">{{ t('restore.review_subtitle', filename=filename) }}</p>
+  </div>
+</div>
+
+<div class="card" style="max-width:680px">
+  <strong style="font-size:0.95rem">{{ t('restore.diff_title') }}</strong>
+
+  <table style="width:100%; margin-top:0.75rem; font-size:0.9rem">
+    <thead>
+      <tr><th>{{ t('restore.diff_what') }}</th><th>{{ t('restore.diff_current') }}</th><th>{{ t('restore.diff_backup') }}</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>{{ t('restore.diff_certificates') }}</td>
+        <td>{{ summary.certificates.current }}</td>
+        <td>{{ summary.certificates.backup }}</td>
+      </tr>
+      <tr>
+        <td>{{ t('restore.diff_synology_nas') }}</td>
+        <td>{{ summary.synology_nas.current }}</td>
+        <td>{{ summary.synology_nas.backup }}</td>
+      </tr>
+      <tr>
+        <td>{{ t('restore.diff_azure_dns_creds') }}</td>
+        <td>{{ summary.azure_dns_credentials.current }}</td>
+        <td>{{ summary.azure_dns_credentials.backup }}</td>
+      </tr>
+      <tr>
+        <td>{{ t('restore.diff_dns_creds') }}</td>
+        <td>{{ summary.dns_provider_credentials.current }}</td>
+        <td>{{ summary.dns_provider_credentials.backup }}</td>
+      </tr>
+      <tr>
+        <td>{{ t('restore.diff_settings') }}</td>
+        <td colspan="2" style="color:{% if summary.settings_changed %}var(--warning-text){% else %}var(--text-muted){% endif %}">
+          {% if summary.settings_changed %}{{ t('restore.diff_settings_changed') }}{% else %}{{ t('restore.diff_settings_same') }}{% endif %}
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div style="background:var(--warning-bg); border:1px solid var(--warning-border); color:var(--warning-text); padding:0.75rem 0.9rem; border-radius:var(--radius-sm); margin:1.25rem 0; font-size:0.88rem">
+    <strong>⚠ {{ t('restore.warning_title') }}</strong>
+    <div style="margin-top:0.3rem">{{ t('restore.warning_body') }}</div>
+  </div>
+
+  <form method="post" action="/ui/backup/restore/apply"
+        hx-confirm="{{ t('restore.apply_confirm') }}">
+    {{ csrf_input() }}
+    <button type="submit" class="btn btn-danger">{{ t('restore.apply_button') }}</button>
+    <a href="/backup/restore" class="btn btn-secondary" style="margin-left:0.5rem">{{ t('common.cancel') }}</a>
+  </form>
+</div>
+
+{% endblock %}

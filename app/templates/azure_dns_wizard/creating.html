@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ t('azw.title') }} — acme-deployer{% endblock %}
+{% block content %}
+<h1>{{ t('azw.creating.title') }}</h1>
+<div class="card" style="text-align:center; padding:2rem">
+  <div style="margin:0 auto 1.25rem; width:2rem; height:2rem; border:3px solid var(--border); border-top-color:var(--primary); border-radius:50%; animation:spin 0.8s linear infinite"></div>
+  <p>{{ t('azw.creating.text') }}</p>
+  <p style="font-size:0.875rem; color:var(--text-muted); margin-top:0.5rem">{{ t('azw.creating.hint') }}</p>
+</div>
+<form id="auto-form" method="post" action="/azure-dns/wizard/creating">{{ csrf_input() }}</form>
+<script>
+  window.addEventListener('load', function() {
+    document.getElementById('auto-form').submit();
+  });
+</script>
+{% endblock %}

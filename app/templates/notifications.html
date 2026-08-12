@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.notifications') }} — acme-deployer{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>{{ t('nav.notifications') }}</h1>
+    <p class="page-subtitle">{{ t('notifications.subtitle') }}</p>
+  </div>
+</div>
+
+<div style="max-width:580px">
+  <div class="card" style="margin-bottom:1.5rem">
+    <form method="post" action="/ui/notifications">{{ csrf_input() }}
+
+      <div class="form-section-title">{{ t('notifications.email.section') }}</div>
+
+      <div class="field">
+        <label class="toggle-label">
+          <input type="checkbox" class="toggle" name="email_enabled" {% if cfg.notifiers.email.enabled %}checked{% endif %}>
+          <div>
+            {{ t('notifications.email.enable') }}
+            <div class="toggle-desc">{{ t('notifications.email.enable_desc') }}</div>
+          </div>
+        </label>
+      </div>
+
+      <div class="field">
+        <label>{{ t('notifications.email.method') }}</label>
+        <div class="method-options">
+          <label class="method-option">
+            <span class="method-radio"></span>
+            <input type="radio" name="email_method" value="smtp" {% if cfg.notifiers.email.method != 'graph' %}checked{% endif %}>
+            <div>
+              <strong>SMTP</strong>
+              <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.1rem">{{ t('notifications.email.smtp_desc') }}</div>
+            </div>
+          </label>
+          <label class="method-option">
+            <span class="method-radio"></span>
+            <input type="radio" name="email_method" value="graph" {% if cfg.notifiers.email.method == 'graph' %}checked{% endif %}>
+            <div>
+              <strong>Microsoft 365</strong>
+              <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.1rem">{{ t('notifications.email.m365_desc') }}</div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      {# ── Campi SMTP ────────────────────────────────────────── #}
+      <div id="smtp-fields" {% if cfg.notifiers.email.method == 'graph' %}style="display:none"{% endif %}>
+        <div class="field">
+          <label>{{ t('notifications.email.host') }}</label>
+          <input name="smtp_host" value="{{ cfg.notifiers.email.smtp_host }}" placeholder="smtp.example.com">
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 120px; gap:0.5rem">
+          <div class="field" style="margin-bottom:0">
+            <label>{{ t('notifications.email.user') }}</label>
+            <input name="smtp_user" value="{{ cfg.notifiers.email.smtp_user }}" autocomplete="off">
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label>{{ t('notifications.email.port') }}</label>
+            <input name="smtp_port" type="number" value="{{ cfg.notifiers.email.smtp_port }}" min="1" max="65535">
+          </div>
+        </div>
+        <div class="field">
+          <label>{{ t('notifications.email.password') }}</label>
+          <input name="smtp_password" type="password"
+                 placeholder="{{ t('notifications.email.password_hint') if cfg.notifiers.email.smtp_password else '' }}">
+        </div>
+      </div>
+
+      {# ── Stato Microsoft 365 ───────────────────────────────── #}
+      <div id="graph-fields" {% if cfg.notifiers.email.method != 'graph' %}style="display:none"{% endif %}>
+        {% if cfg.notifiers.email.graph_client_id %}
+        <div class="card" style="padding:0.875rem 1rem; display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap">
+          <span class="badge badge-ok">{{ t('common.configured') }}</span>
+          <span class="mono" style="font-size:0.8rem; color:var(--text-muted); flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">{{ cfg.notifiers.email.graph_client_id }}</span>
+          <a href="/notifications/email/reset" class="btn btn-sm btn-secondary">{{ t('notifications.email.reconfigure') }}</a>
+        </div>
+        {% else %}
+        <div class="card" style="padding:0.875rem 1rem">
+          <p style="color:var(--text-muted); font-size:0.875rem; margin:0 0 0.875rem">
+            {{ t('notifications.email.m365_description') }}
+          </p>
+          <a href="/notifications/email/wizard" class="btn btn-primary">{{ t('notifications.email.m365_wizard') }}</a>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="field" style="margin-top:1rem">
+        <label>{{ t('notifications.email.from') }}</label>
+        <input name="from_address" value="{{ cfg.notifiers.email.from_address }}" placeholder="acme@example.com">
+      </div>
+      <div class="field">
+        <label>{{ t('notifications.email.to') }}</label>
+        <div class="tag-input" data-tag-input="to-hidden" tabindex="0">
+          <input type="text" placeholder="admin@example.com" autocomplete="off" autocapitalize="none" spellcheck="false">
+        </div>
+        <input type="hidden" name="to" id="to-hidden" value="{{ cfg.notifiers.email.to | join(',') }}">
+        <div class="field-hint">{{ t('notifications.email.to_hint') }}</div>
+      </div>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:1.5rem 0">
+      <div class="form-section-title" style="margin-top:0.25rem">{{ t('notifications.webhook.section') }}</div>
+
+      <div class="field">
+        <label class="toggle-label">
+          <input type="checkbox" class="toggle" name="webhook_enabled" {% if cfg.notifiers.webhook.enabled %}checked{% endif %}>
+          <div>
+            {{ t('notifications.webhook.enable') }}
+            <div class="toggle-desc">{{ t('notifications.webhook.enable_desc') }}</div>
+          </div>
+        </label>
+      </div>
+      <div class="field">
+        <label>{{ t('notifications.webhook.url') }}</label>
+        <input name="webhook_url" value="{{ cfg.notifiers.webhook.url }}" placeholder="https://hooks.example.com/...">
+      </div>
+      <div class="field">
+        <label>{{ t('notifications.webhook.secret') }}</label>
+        <input name="webhook_secret" type="password"
+               placeholder="{{ t('notifications.webhook.secret_hint') if cfg.notifiers.webhook.secret else '' }}">
+      </div>
+
+      <button type="submit" class="btn btn-primary">{{ t('common.save') }}</button>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var radios = document.querySelectorAll('input[name="email_method"]');
+  function update(val) {
+    document.getElementById('smtp-fields').style.display  = val === 'graph' ? 'none' : '';
+    document.getElementById('graph-fields').style.display = val === 'graph' ? ''     : 'none';
+  }
+  radios.forEach(function (r) {
+    r.addEventListener('change', function () { update(this.value); });
+  });
+})();
+</script>
+{% endblock %}

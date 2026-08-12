@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width:600px; margin:2rem auto">
+  <h2>{{ t('emailw.intro.title') }}</h2>
+  {% if already_configured %}
+  <p><span class="badge badge-valid">{{ t('common.already_configured') }}</span></p>
+  {% endif %}
+  <p>{{ t('emailw.intro.text') }}</p>
+  <form method="post" action="/notifications/email/wizard/start">{{ csrf_input() }}
+    <div class="field">
+      <label>{{ t('emailw.from_address') }}</label>
+      <input name="from_address" type="email" required placeholder="notify@example.com">
+    </div>
+    <button type="submit" class="btn btn-primary">{{ t('wizard.start') }}</button>
+    <a href="/notifications" class="btn" style="margin-left:1rem">{{ t('common.cancel') }}</a>
+  </form>
+</div>
+{% endblock %}

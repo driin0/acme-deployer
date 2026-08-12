@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Fortinet — acme-deployer{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>{{ t('fortinet.title') }}</h1>
+    <p class="page-subtitle">{{ t('fortinet.subtitle') }}</p>
+  </div>
+  <div class="page-header-actions">
+    <a href="/fortinet/devices/new" class="btn btn-primary">+ {{ t('fortinet.add') }}</a>
+  </div>
+</div>
+
+{% if notice %}
+<div style="background:var(--info-bg); border:1px solid var(--info-border); color:var(--info-text); padding:0.75rem 1rem; border-radius:var(--radius-sm); margin-bottom:1rem; font-size:0.88rem">
+  {{ notice }}
+</div>
+{% endif %}
+
+{% for d in devices %}
+<div class="item-card item-card--column" id="fortinet-device-{{ d.id }}">
+  <div class="fortinet-row">
+    <div class="fortinet-row-head">
+      <div class="item-card-icon">🛡</div>
+      <div class="item-card-body">
+        <div class="item-card-title">{{ d.name }}</div>
+        <div class="item-card-meta">
+          <span class="item-card-meta-row">
+            <span class="mono" style="color:var(--text-muted)">{{ d.host }}:{{ d.port }}</span>
+            {% if d.vdom %}
+              <span class="type-pill" style="margin-left:0.5rem">vdom: {{ d.vdom }}</span>
+            {% endif %}
+            {% if d.tls_mode == 'tofu' %}
+              <span class="type-pill" style="margin-left:0.5rem">TLS pinned</span>
+            {% elif d.tls_mode == 'off' %}
+              <span class="type-pill" style="margin-left:0.5rem; color:var(--warning-text)">TLS verify off</span>
+            {% endif %}
+          </span>
+        </div>
+      </div>
+    </div>
+    {# Test result — populated by the Test button. Rendered inline (centre column) on desktop, wraps to its own row on narrow screens. #}
+    <div id="fortinet-test-{{ d.id }}" class="fortinet-test-result" aria-live="polite"></div>
+    <div class="item-card-actions">
+      <button type="button" class="btn btn-sm btn-secondary"
+              hx-post="/ui/fortinet/devices/{{ d.id }}/test"
+              hx-target="#fortinet-test-{{ d.id }}"
+              hx-swap="innerHTML">
+        {{ t('fortinet.test.button') }}
+      </button>
+      <a href="/fortinet/devices/{{ d.id }}/edit" class="btn btn-sm btn-secondary">{{ t('common.edit') }}</a>
+      <button type="button" class="btn btn-sm btn-danger"
+              hx-delete="/ui/fortinet/devices/{{ d.id }}"
+              hx-confirm="{{ t('fortinet.delete_confirm', name=d.name) }}"
+              hx-target="#fortinet-device-{{ d.id }}"
+              hx-swap="outerHTML">{{ t('common.delete') }}</button>
+    </div>
+  </div>
+</div>
+{% else %}
+<div style="background:var(--surface); border:1px solid var(--border); border-radius:var(--radius)">
+  <div class="empty-state">
+    <div class="empty-state-icon">🛡</div>
+    <div class="empty-state-title">{{ t('fortinet.empty.title') }}</div>
+    <div class="empty-state-text">{{ t('fortinet.empty.text') }}</div>
+    <a href="/fortinet/devices/new" class="btn btn-primary">+ {{ t('fortinet.add') }}</a>
+  </div>
+</div>
+{% endfor %}
+
+{% endblock %}

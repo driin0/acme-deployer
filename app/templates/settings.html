@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.settings') }} — acme-deployer{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>{{ t('nav.settings') }}</h1>
+    <p class="page-subtitle">{{ t('settings.subtitle') }}</p>
+  </div>
+</div>
+
+<div style="max-width:580px">
+
+  {# ── Rinnovo + Interfaccia ─────────────────────────────── #}
+  <div class="card" style="margin-bottom:1.5rem">
+    <form method="post" action="/ui/settings">{{ csrf_input() }}
+      <div class="form-section-title">{{ t('settings.renewal.title') }}</div>
+      <div class="field">
+        <label>{{ t('settings.renewal.email_label') }}</label>
+        <input name="acme_email" value="{{ cfg.settings.acme_email }}" placeholder="admin@example.com">
+        <div class="field-hint">{{ t('settings.renewal.email_hint') }}</div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; align-items:start">
+        <div class="field" style="margin-bottom:0">
+          <label>{{ t('settings.renewal.threshold_label') }} <span style="color:var(--text-subtle); font-weight:400; font-size:0.8rem">({{ t('settings.renewal.threshold_unit') }})</span></label>
+          <input name="renewal_threshold_days" type="number" value="{{ cfg.settings.renewal_threshold_days }}" min="1" max="90">
+          <div class="field-hint">{{ t('settings.renewal.threshold_hint') }}</div>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label>{{ t('settings.renewal.check_time_label') }} <span style="color:var(--text-subtle); font-weight:400; font-size:0.8rem">UTC</span></label>
+          <input name="check_time" type="time" value="{{ cfg.settings.check_time }}">
+          <div class="field-hint">{{ t('settings.renewal.check_time_hint') }}</div>
+        </div>
+      </div>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:1.25rem 0 1rem">
+
+      <div class="form-section-title" style="margin-top:0">{{ t('settings.ui.title') }}</div>
+      <div class="field">
+        <label>{{ t('settings.ui.language') }}</label>
+        <select name="language" style="max-width:200px">
+          <option value="en" {% if cfg.settings.language=='en' %}selected{% endif %}>English</option>
+          <option value="it" {% if cfg.settings.language=='it' %}selected{% endif %}>Italiano</option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn btn-primary">{{ t('common.save') }}</button>
+    </form>
+  </div>
+
+  {# ── Microsoft 365 OAuth ───────────────────────────────── #}
+  <div class="card" style="margin-bottom:1.5rem">
+    <div class="form-section-title">{{ t('settings.oauth.title') }}</div>
+    {% if cfg.auth.oauth_client_id %}
+    <div style="display:flex; flex-direction:column; gap:0.75rem">
+      <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap">
+        <span class="badge badge-ok">{{ t('common.configured') }}</span>
+        <span class="mono" style="font-size:0.8rem; color:var(--text-muted)">{{ cfg.auth.oauth_client_id }}</span>
+      </div>
+      {% if cfg.auth.oauth_tenant_id %}
+      <div style="font-size:0.8rem; color:var(--text-muted)">
+        {{ t('settings.oauth.tenant') }}: <span class="mono">{{ cfg.auth.oauth_tenant_id }}</span>
+      </div>
+      {% endif %}
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.25rem">
+        {% if portal_url %}
+        <a href="{{ portal_url }}" target="_blank" rel="noopener" class="btn btn-secondary" style="display:inline-flex; align-items:center; gap:0.4rem">
+          ☁ {{ t('settings.oauth.manage_azure') }}
+        </a>
+        {% endif %}
+        <a href="/settings/oauth/reset" class="btn btn-secondary">{{ t('settings.oauth.reset') }}</a>
+      </div>
+    </div>
+    {% else %}
+    <p style="color:var(--text-muted); font-size:0.875rem; margin-bottom:0.875rem">
+      {{ t('settings.oauth.description') }}
+    </p>
+    <a href="/settings/oauth/wizard" class="btn btn-primary">{{ t('settings.oauth.wizard') }}</a>
+    {% endif %}
+  </div>
+
+  {# ── Informazioni ──────────────────────────────────────── #}
+  <div class="card">
+    <div class="form-section-title">{{ t('settings.info.title') }}</div>
+    <div style="display:flex; align-items:baseline; gap:0.75rem; flex-wrap:wrap">
+      <span style="font-size:0.875rem; color:var(--text-muted)">lego</span>
+      <span id="lego-version"
+            hx-get="/ui/lego/version"
+            hx-trigger="load"
+            hx-swap="innerHTML"
+            style="display:inline-flex; align-items:center; gap:0.5rem; font-size:0.875rem; color:var(--text-subtle)">{{ t('common.loading') }}</span>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}

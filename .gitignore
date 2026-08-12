@@ -1,0 +1,19 @@
+# Runtime data: SQLite state, config.yaml with its encrypted secrets, the lego
+# certificate tree, the pinned appliance certs. Never commit any of it.
+# The directory itself must exist in a fresh clone, so .gitkeep is exempted —
+# ignoring `data/` outright would ignore the file that keeps the directory.
+data/*
+!data/.gitkeep
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+venv/
+.venv/
+
+# OS
+.DS_Store
+Thumbs.db

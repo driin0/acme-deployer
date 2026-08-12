@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width:600px; margin:2rem auto">
+  <h2>{{ t('wizard.device.title') }}</h2>
+
+  <div id="wizard-config"
+       data-poll-url="{{ poll_url }}"
+       data-done-url="{{ done_url }}">
+
+    <p>{{ t('wizard.device.instructions') }}</p>
+    <p><a id="verification-uri" href="{{ verification_uri }}" class="btn btn-primary">
+      {{ t('wizard.device.open_login') }}
+    </a></p>
+    <pre id="user-code" style="font-size:2rem; letter-spacing:.3em; padding:1rem;">{{ user_code }}</pre>
+    <p id="poll-status" style="color:var(--text-muted)">{{ t('wizard.device.waiting') }}</p>
+  </div>
+</div>
+<script src="/static/wizard.js"></script>
+{% endblock %}

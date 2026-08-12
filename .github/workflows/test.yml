@@ -1,0 +1,46 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          # Matches the Dockerfile. pyproject allows >=3.12.
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -e '.[dev]'
+
+      # Generated per run rather than committed: a key in the repository is a
+      # key someone will eventually paste into a real deployment. These exist
+      # only so the app's startup checks — which refuse a missing or
+      # known-default secret — are satisfied.
+      - name: Generate throwaway test keys
+        run: |
+          acme_key=$(python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')
+          session_key="ci-$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          echo "::add-mask::$acme_key"
+          echo "::add-mask::$session_key"
+          echo "ACME_SECRET_KEY=$acme_key" >> "$GITHUB_ENV"
+          echo "SESSION_SECRET_KEY=$session_key" >> "$GITHUB_ENV"
+
+      - name: Run tests
+        env:
+          # conftest sets these per test; repeating them keeps a bare `pytest`
+          # green too.
+          TRUSTED_HOSTS: "*"
+          SESSION_COOKIE_SECURE: "false"
+          CSRF_DISABLED: "true"
+          RATE_LIMIT_DISABLED: "true"
+        run: pytest -q --tb=short

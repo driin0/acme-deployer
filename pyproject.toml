@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "acme-deployer"
+version = "0.2.0"
+description = "Renew Let's Encrypt certificates over DNS-01 and deploy them to Synology DSM and FortiGate"
+readme = "README.md"
+license = "AGPL-3.0-or-later"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.34",
+    "apscheduler>=3.10",
+    "sqlalchemy>=2.0",
+    "cryptography>=43",
+    "httpx>=0.28",
+    "requests>=2.32",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.20",
+    "msal>=1.31.1",
+    "pyotp>=2.9",
+    "bcrypt>=4.2",
+    "pyyaml>=6.0",
+    "itsdangerous>=2.2",
+    "slowapi>=0.1.9",
+    "qrcode>=7.4",
+]
+
+[project.urls]
+Homepage = "https://github.com/driin0/acme-deployer"
+Source = "https://github.com/driin0/acme-deployer"
+Changelog = "https://github.com/driin0/acme-deployer/blob/main/CHANGELOG.md"
+
+[tool.setuptools]
+packages = ["app"]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.25",
+    "respx>=0.21",
+    "pytest-mock>=3.14",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

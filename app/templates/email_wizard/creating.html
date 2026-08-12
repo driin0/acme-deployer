@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width:600px; margin:2rem auto; text-align:center">
+  <h2>{{ t('wizard.creating') }}</h2>
+  <p>{{ t('emailw.creating_text') }}</p>
+  <form id="creating-form" method="post" action="/notifications/email/wizard/creating">{{ csrf_input() }}</form>
+  <script>document.getElementById("creating-form").submit();</script>
+</div>
+{% endblock %}

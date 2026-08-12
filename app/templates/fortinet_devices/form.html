@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}{% if device %}{{ t('common.edit') }}{% else %}{{ t('common.add') }}{% endif %} Fortinet — acme-deployer{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>{% if device %}{{ t('fortinet.form.edit_title') }}{% else %}{{ t('fortinet.form.new_title') }}{% endif %}</h1>
+    <p class="page-subtitle">{{ t('fortinet.form.subtitle') }}</p>
+  </div>
+  <div class="page-header-actions">
+    <a href="/fortinet/devices" class="btn btn-secondary">← {{ t('common.cancel') }}</a>
+  </div>
+</div>
+
+{% if error %}
+<div class="card" style="border-left:3px solid var(--danger); margin-bottom:1rem; max-width:580px">
+  <span style="color:var(--danger)">{{ error }}</span>
+</div>
+{% endif %}
+
+<div style="max-width:580px">
+<div class="card">
+  <form id="fortinet-form" method="post"
+        action="{% if device %}/ui/fortinet/devices/{{ device.id }}{% else %}/ui/fortinet/devices{% endif %}">{{ csrf_input() }}
+    {% if next_url %}<input type="hidden" name="next_url" value="{{ next_url }}">{% endif %}
+
+    <div class="field">
+      <label>{{ t('fortinet.field.name') }}</label>
+      <input name="name" value="{{ form.name if form else (device.name if device else '') }}"
+             placeholder="{{ t('fortinet.field.name_placeholder') }}">
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 120px; gap:0.5rem">
+      <div class="field" style="margin-bottom:0">
+        <label>{{ t('fortinet.field.host') }}</label>
+        <input name="host" value="{{ form.host if form else (device.host if device else '') }}"
+               placeholder="firewall.example.com" required>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label>{{ t('fortinet.field.port') }}</label>
+        <input name="port" type="number"
+               value="{{ form.port if form else (device.port if device else 443) }}"
+               style="min-width:0">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>{{ t('fortinet.field.api_token') }}</label>
+      <input name="api_token" type="password" autocomplete="off"
+             placeholder="{{ '(invariato — lascia vuoto per mantenere)' if device and device.api_token else '' }}">
+      <div class="field-hint">
+        {{ t('fortinet.field.api_token_hint') }}
+      </div>
+
+      <details class="cli-setup">
+        <summary>{{ t('fortinet.field.api_token_cli_summary') }}</summary>
+        <div class="cli-setup-body">
+          <p class="cli-setup-intro">{{ t('fortinet.field.api_token_cli_intro') }}</p>
+
+          <div class="cli-setup-step">
+            <div class="cli-setup-step-label">{{ t('fortinet.field.api_token_cli_step1') }}</div>
+            <div class="cli-snippet">
+              <pre><code id="cli-fg-step1">config system accprofile
+    edit "acme-deployer"
+        set sysgrp read-write
+        set vpngrp read-write
+    next
+end</code></pre>
+              <button type="button" class="btn btn-secondary cli-snippet-copy"
+                      data-copy-target="cli-fg-step1"
+                      data-copied-label="{{ t('common.copied') }}">
+                <span class="cli-snippet-copy-label">{{ t('common.copy') }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="cli-setup-step">
+            <div class="cli-setup-step-label">{{ t('fortinet.field.api_token_cli_step2') }}</div>
+            <div class="cli-snippet">
+              <pre><code id="cli-fg-step2">config system api-user
+    edit "acme-deployer"
+        set accprofile "acme-deployer"
+        set vdom "root"
+        config trusthost
+            edit 1
+                set ipv4-trusthost 192.168.1.50/32
+            next
+        end
+    next
+end</code></pre>
+              <button type="button" class="btn btn-secondary cli-snippet-copy"
+                      data-copy-target="cli-fg-step2"
+                      data-copied-label="{{ t('common.copied') }}">
+                <span class="cli-snippet-copy-label">{{ t('common.copy') }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="cli-setup-step">
+            <div class="cli-setup-step-label">{{ t('fortinet.field.api_token_cli_step3') }}</div>
+            <div class="cli-snippet">
+              <pre><code id="cli-fg-step3">execute api-user generate-key acme-deployer</code></pre>
+              <button type="button" class="btn btn-secondary cli-snippet-copy"
+                      data-copy-target="cli-fg-step3"
+                      data-copied-label="{{ t('common.copied') }}">
+                <span class="cli-snippet-copy-label">{{ t('common.copy') }}</span>
+              </button>
+            </div>
+            <div class="cli-setup-step-note">{{ t('fortinet.field.api_token_cli_step3_note') }}</div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="field">
+      <label>{{ t('fortinet.field.vdom') }}</label>
+      <input name="vdom" value="{{ form.vdom if form else (device.vdom if device else '') }}"
+             placeholder="{{ t('fortinet.field.vdom_placeholder') }}"
+             autocomplete="off">
+      <div class="field-hint">{{ t('fortinet.field.vdom_hint') }}</div>
+    </div>
+
+    <div class="field">
+      <label>{{ t('fortinet.field.tls_mode') }}</label>
+      {% set current_tls_mode = (form.tls_mode if form and form.tls_mode else (device.tls_mode if device else 'tofu')) %}
+      <div style="display:flex; flex-direction:column; gap:0.4rem; margin-top:0.3rem">
+        <label style="display:flex; align-items:flex-start; gap:0.5rem; cursor:pointer">
+          <input type="radio" name="tls_mode" value="tofu" {% if current_tls_mode == 'tofu' %}checked{% endif %} style="margin-top:3px">
+          <span>
+            <strong style="font-size:0.9rem">{{ t('fortinet.field.tls_mode.tofu') }}</strong>
+            <div style="font-size:0.8rem; color:var(--text-muted)">{{ t('fortinet.field.tls_mode.tofu_hint') }}</div>
+          </span>
+        </label>
+        <label style="display:flex; align-items:flex-start; gap:0.5rem; cursor:pointer">
+          <input type="radio" name="tls_mode" value="system" {% if current_tls_mode == 'system' %}checked{% endif %} style="margin-top:3px">
+          <span>
+            <strong style="font-size:0.9rem">{{ t('fortinet.field.tls_mode.system') }}</strong>
+            <div style="font-size:0.8rem; color:var(--text-muted)">{{ t('fortinet.field.tls_mode.system_hint') }}</div>
+          </span>
+        </label>
+        <label style="display:flex; align-items:flex-start; gap:0.5rem; cursor:pointer">
+          <input type="radio" name="tls_mode" value="off" {% if current_tls_mode == 'off' %}checked{% endif %} style="margin-top:3px">
+          <span>
+            <strong style="font-size:0.9rem; color:var(--warning-text)">{{ t('fortinet.field.tls_mode.off') }}</strong>
+            <div style="font-size:0.8rem; color:var(--text-muted)">{{ t('fortinet.field.tls_mode.off_hint') }}</div>
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:0.5rem; margin-top:1.25rem">
+      <button type="submit" class="btn btn-primary">{{ t('common.save') }}</button>
+      <a href="{{ next_url or '/fortinet/devices' }}" class="btn">{{ t('common.cancel') }}</a>
+    </div>
+  </form>
+</div>
+</div>
+
+<script>
+(function () {
+  document.querySelectorAll('.cli-snippet-copy').forEach(function (btn) {
+    btn.addEventListener('click', async function () {
+      var target = document.getElementById(btn.dataset.copyTarget || '');
+      var text = target ? target.textContent : '';
+      var label = btn.querySelector('.cli-snippet-copy-label');
+      var orig = label ? label.textContent : '';
+      try { await navigator.clipboard.writeText(text); }
+      catch (e) {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+      if (label) {
+        label.textContent = btn.dataset.copiedLabel || 'Copied';
+        setTimeout(function () { label.textContent = orig; }, 1500);
+      }
+    });
+  });
+})();
+</script>
+
+{% endblock %}

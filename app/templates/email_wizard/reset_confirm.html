@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width:600px; margin:2rem auto">
+  <h2>{{ t('emailw.reset.title') }}</h2>
+  {% if graph_client_id %}
+  <p>{{ t('emailw.reset.body_before') }} <code>{{ graph_client_id }}</code> {{ t('emailw.reset.body_after') }}</p>
+  <form method="post" action="/notifications/email/reset/start">{{ csrf_input() }}
+    <button type="submit" class="btn btn-danger">{{ t('wizard.proceed_reset') }}</button>
+    <a href="/notifications" class="btn" style="margin-left:1rem">{{ t('common.cancel') }}</a>
+  </form>
+  {% else %}
+  <p>{{ t('emailw.not_configured') }}</p>
+  <a href="/notifications" class="btn">{{ t('wizard.back_to_notifications') }}</a>
+  {% endif %}
+</div>
+{% endblock %}

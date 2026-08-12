@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.group.deploy_targets') }} — acme-deployer{% endblock %}
+{% block content %}
+
+{% if notice %}
+<div class="notice notice-warning">
+  <span>⚠</span>
+  <span>{{ notice }}</span>
+</div>
+{% endif %}
+
+<div class="page-header">
+  <div>
+    <h1>{{ t('nav.group.deploy_targets') }}</h1>
+    <p class="page-subtitle">{{ t('synology.list_subtitle') }}</p>
+  </div>
+  <div class="page-header-actions">
+    <a href="/synology/nas/new" class="btn btn-primary">+ {{ t('synology.add') }}</a>
+  </div>
+</div>
+
+{% for nas in nas_list %}
+<div class="item-card" id="nas-{{ nas.id }}">
+  <div style="display:flex; align-items:flex-start; gap:0.875rem; flex:1; min-width:0">
+    <div class="item-card-icon">🖥</div>
+    <div class="item-card-body">
+      <div class="item-card-title">{{ nas.name }}</div>
+      <div class="item-card-meta">
+        <span class="item-card-meta-row">
+          <span class="mono">{{ nas.host }}:{{ nas.port }}</span>
+        </span>
+        <span class="item-card-meta-row">
+          <span style="color:var(--text-subtle)">{{ t('synology.user_label') }}</span>
+          <span class="mono">{{ nas.username }}</span>
+        </span>
+        <span class="item-card-meta-row">
+          <span style="color:var(--text-subtle)">2FA:</span>
+          {% if nas.device_id %}
+            <span class="badge badge-valid">{{ t('common.configured') }}</span>
+          {% elif nas.requires_2fa %}
+            <span class="badge badge-expiring">{{ t('synology.otp_required_badge') }}</span>
+          {% else %}
+            <span style="color:var(--text-subtle)">{{ t('common.not_configured') }}</span>
+          {% endif %}
+        </span>
+        <span class="item-card-meta-row">
+          <span style="color:var(--text-subtle)">{{ t('synology.type_label') }}</span>
+          <span>Synology NAS</span>
+        </span>
+      </div>
+    </div>
+  </div>
+  <div class="item-card-actions">
+    {% if nas.requires_2fa and not nas.device_id %}
+    <a href="/synology/nas/{{ nas.id }}/edit" class="btn btn-sm btn-secondary" style="border-color:var(--warning-border); color:var(--warning-text)">
+      {{ t('synology.configure_otp') }}
+    </a>
+    {% endif %}
+    <a href="/synology/nas/{{ nas.id }}/edit" class="btn btn-sm btn-secondary">{{ t('common.edit') }}</a>
+    <button type="button" class="btn btn-sm btn-danger"
+            hx-delete="/ui/synology/nas/{{ nas.id }}"
+            hx-confirm="{{ t('synology.delete_confirm', name=nas.name) }}"
+            hx-target="#nas-{{ nas.id }}"
+            hx-swap="outerHTML">{{ t('common.delete') }}</button>
+  </div>
+</div>
+{% else %}
+<div style="background:var(--surface); border:1px solid var(--border); border-radius:var(--radius)">
+  <div class="empty-state">
+    <div class="empty-state-icon">🖥</div>
+    <div class="empty-state-title">{{ t('synology.empty.title') }}</div>
+    <div class="empty-state-text">
+      {{ t('synology.empty.text') }}
+    </div>
+    <a href="/synology/nas/new" class="btn btn-primary">+ {{ t('synology.add') }}</a>
+  </div>
+</div>
+{% endfor %}
+
+{% endblock %}

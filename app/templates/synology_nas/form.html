@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}{{ t('synology.edit_title') if nas else t('synology.add_title') }} — acme-deployer{% endblock %}
+{% block content %}
+<h1>{{ t('synology.edit_title') if nas else t('synology.add_title') }}</h1>
+{% if error %}
+<div class="card" style="border-left:3px solid var(--danger); margin-bottom:1rem">
+  <span style="color:var(--danger)">{{ error }}</span>
+</div>
+{% endif %}
+<div class="card">
+  <form id="nas-form" method="post" action="{% if nas %}/ui/synology/nas/{{ nas.id }}{% else %}/ui/synology/nas{% endif %}">{{ csrf_input() }}
+    {% if next_url %}<input type="hidden" name="next_url" value="{{ next_url }}">{% endif %}
+    <div class="field">
+      <label>{{ t('common.name') }}</label>
+      <input name="name" value="{{ form.name if form else (nas.name if nas else '') }}" placeholder="{{ t('synology.name_placeholder') }}">
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 120px; gap:0.5rem">
+      <div class="field" style="margin-bottom:0">
+        <label>{{ t('synology.host_ip') }}</label>
+        <input name="host" id="host-input" value="{{ form.host if form else (nas.host if nas else '') }}" placeholder="192.168.1.x" required>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label>{{ t('synology.https_port') }}</label>
+        <div style="display:flex; gap:0.25rem">
+          <input name="port" type="number" id="port-input" value="{{ form.port if form else (nas.port if nas else 5001) }}" style="min-width:0">
+          <button type="button" class="btn btn-sm" title="{{ t('synology.detect_port') }}"
+                  onclick="discoverPort()">🔍</button>
+        </div>
+        <small id="port-msg" style="display:block; margin-top:0.2rem"></small>
+      </div>
+    </div>
+    <div class="field">
+      <label>{{ t('common.username') }}</label>
+      <input name="username" value="{{ form.username if form else (nas.username if nas else '') }}" autocomplete="off" required>
+    </div>
+    <div class="field">
+      <label>{{ t('common.password') }}</label>
+      <input name="password" type="password"
+             placeholder="{{ t('synology.password_set') if nas and nas.password else '' }}">
+    </div>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:1.5rem 0">
+    <div style="margin-bottom:0.75rem">
+      <strong style="font-size:0.9rem">{{ t('synology.2fa_title') }}</strong>
+      <p style="color:var(--text-muted); font-size:0.875rem; margin:0.25rem 0 0">
+        {{ t('synology.2fa_text') }}
+      </p>
+      {% if nas and nas.device_id %}
+      <p style="font-size:0.875rem; margin:0.5rem 0 0">
+        <span style="color:var(--success)">{{ t('synology.trusted_registered') }}</span>
+        {{ t('synology.trusted_renew') }}
+      </p>
+      {% endif %}
+    </div>
+    <div class="field">
+      <label>{{ t('synology.otp_label') }}</label>
+      <input name="otp_code" type="text" inputmode="numeric" maxlength="8"
+             placeholder="{{ t('synology.otp_placeholder') }}" autocomplete="one-time-code">
+    </div>
+
+    <div style="display:flex; gap:0.5rem; align-items:center; margin-top:0.75rem">
+      <button type="submit" id="nas-submit-btn" class="btn btn-primary">
+        <span class="btn-spinner" aria-hidden="true"></span>
+        <span class="btn-label" data-default="{{ t('common.save') }}" data-busy="{{ t('common.saving') }}">{{ t('common.save') }}</span>
+      </button>
+      <a href="{{ next_url or '/synology/nas' }}" class="btn">{{ t('common.cancel') }}</a>
+    </div>
+    <p id="nas-form-hint" class="form-helper" hidden>
+      {{ t('synology.saving_progress') }}
+    </p>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+// Strings for the markup this script builds, handed over from Jinja.
+const T = {
+  hostFirst:    {{ t('synology.host_required_first') | tojson }},
+  searching:    {{ t('synology.searching') | tojson }},
+  networkError: {{ t('common.network_error') | tojson }},
+};
+
+// Show progress UI on form submit — saving can take up to ~60s when DSM
+// auth is slow (LDAP/AD/2FA). Without feedback the page looks frozen.
+(function () {
+  var form = document.getElementById('nas-form');
+  if (!form) return;
+  form.addEventListener('submit', function () {
+    var btn = document.getElementById('nas-submit-btn');
+    var hint = document.getElementById('nas-form-hint');
+    if (btn) {
+      btn.disabled = true;
+      btn.classList.add('is-busy');
+      var label = btn.querySelector('.btn-label');
+      if (label && label.dataset.busy) label.textContent = label.dataset.busy;
+    }
+    if (hint) hint.hidden = false;
+  });
+})();
+
+function discoverPort() {
+  const host = document.getElementById('host-input').value.trim();
+  const msg = document.getElementById('port-msg');
+  if (!host) { msg.innerHTML = '<span style="color:var(--danger)">' + T.hostFirst + '</span>'; return; }
+  msg.innerHTML = '<span style="color:var(--text-muted)">' + T.searching + '</span>';
+  fetch('/ui/synology/nas/discover-port', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+    body: 'host=' + encodeURIComponent(host)
+  })
+  .then(r => r.text())
+  .then(html => {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    const oob = tmp.querySelector('#port-input');
+    if (oob) {
+      document.getElementById('port-input').value = oob.value;
+      oob.remove();
+    }
+    msg.innerHTML = tmp.innerHTML;
+  })
+  .catch(() => { msg.innerHTML = '<span style="color:var(--danger)">' + T.networkError + '</span>'; });
+}
+</script>
+{% endblock %}

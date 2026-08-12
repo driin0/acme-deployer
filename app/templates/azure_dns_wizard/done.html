@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ t('azw.title') }} — acme-deployer{% endblock %}
+{% block content %}
+<h1>{{ t('azw.done.title') }}</h1>
+<div class="card" style="text-align:center; padding:2rem">
+  <div style="font-size:2.5rem; margin-bottom:1rem">✅</div>
+  <p style="margin-bottom:0.5rem">{{ t('azw.done.text') }}</p>
+  <p style="font-size:0.875rem; color:var(--text-muted); margin-bottom:1.5rem">
+    {{ t('azw.done.hint') }}
+  </p>
+  <a href="{{ next_url or '/dns-providers' }}" class="btn btn-primary">{{ t('azw.done.back_cert') if next_url else t('azw.done.goto_dns') }}</a>
+</div>
+{% endblock %}

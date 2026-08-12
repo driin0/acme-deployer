@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{{ t('profile.title') }} — acme-deployer{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>{{ t('profile.title') }}</h1>
+  <p class="page-header-sub">
+    {% if username %}{{ t('profile.subtitle_user', user=username) }}{% else %}{{ t('profile.subtitle') }}{% endif %}
+  </p>
+</div>
+
+<div style="display:grid; gap:1.5rem; max-width:640px">
+
+  {# ── 2FA card ────────────────────────────────────────────── #}
+  <section class="card">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; margin-bottom:0.75rem">
+      <div>
+        <h2 style="margin:0 0 0.25rem; font-size:1.1rem">{{ t('totp.title') }}</h2>
+        <p style="margin:0; color:var(--text-muted); font-size:0.9rem">{{ t('totp.subtitle') }}</p>
+      </div>
+      {% if totp_enabled %}
+        <span class="badge badge-ok">{{ t('totp.enabled') }}</span>
+      {% else %}
+        <span class="badge badge-expiring">{{ t('totp.disabled') }}</span>
+      {% endif %}
+    </div>
+
+    {% if totp_enabled %}
+      <p style="color:var(--text-muted); margin-bottom:1rem; font-size:0.9rem">{{ t('totp.enabled_desc') }}</p>
+      <form method="post" action="/profile/totp/disable" hx-confirm="{{ t('totp.disable_confirm') }}">
+        {{ csrf_input() }}
+        <button type="submit" class="btn btn-danger">{{ t('totp.disable') }}</button>
+      </form>
+    {% else %}
+      <p style="color:var(--text-muted); margin-bottom:1rem; font-size:0.9rem">{{ t('totp.disabled_desc') }}</p>
+      <form method="post" action="/profile/totp/enroll">
+        {{ csrf_input() }}
+        <button type="submit" class="btn btn-primary">{{ t('totp.enroll') }}</button>
+      </form>
+    {% endif %}
+  </section>
+
+  {# ── Password change card ───────────────────────────────── #}
+  <section class="card" id="password-card">
+    <div style="margin-bottom:1rem">
+      <h2 style="margin:0 0 0.25rem; font-size:1.1rem">{{ t('password.title') }}</h2>
+      <p style="margin:0; color:var(--text-muted); font-size:0.9rem">{{ t('password.subtitle') }}</p>
+    </div>
+
+    {% if password_success %}
+      <div style="background:var(--success-bg); border:1px solid var(--success-border); color:var(--success-text); padding:0.6rem 0.8rem; border-radius:var(--radius-sm); font-size:0.88rem; margin-bottom:1rem">
+        {{ t('password.success') }}
+      </div>
+    {% endif %}
+    {% if password_error %}
+      <div style="background:var(--danger-bg); border:1px solid var(--danger-border); color:var(--danger-text); padding:0.6rem 0.8rem; border-radius:var(--radius-sm); font-size:0.88rem; margin-bottom:1rem">
+        {{ password_error }}
+      </div>
+    {% endif %}
+
+    <form method="post" action="/profile/password">
+      {{ csrf_input() }}
+      <div class="field">
+        <label>{{ t('password.current') }}</label>
+        <input name="current" type="password" required autocomplete="current-password" {% if password_focus %}autofocus{% endif %}>
+      </div>
+      <div class="field">
+        <label>{{ t('password.new') }}</label>
+        <input name="new_password" type="password" required autocomplete="new-password" minlength="12">
+        <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.25rem">
+          {{ t('password.min_length_hint') }}
+        </div>
+      </div>
+      <div class="field">
+        <label>{{ t('password.confirm') }}</label>
+        <input name="new_password2" type="password" required autocomplete="new-password" minlength="12">
+      </div>
+      <button type="submit" class="btn btn-primary">{{ t('password.submit') }}</button>
+    </form>
+  </section>
+
+</div>
+
+{% if password_focus or password_error or password_success %}
+<script>
+  document.getElementById('password-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+</script>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.backup') }} — acme-deployer{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>{{ t('nav.backup') }}</h1>
+    <p class="page-subtitle">{{ t('backup.subtitle') }}</p>
+  </div>
+  {% if cfg.backup.sharepoint.client_id and cfg.backup.sharepoint.site_id %}
+  <div class="page-header-actions">
+    <a href="/backup/restore" class="btn btn-secondary">{{ t('restore.title') }}</a>
+  </div>
+  {% endif %}
+</div>
+
+{% set sp = cfg.backup.sharepoint %}
+
+<div class="item-card">
+  <div style="display:flex; align-items:flex-start; gap:0.875rem; flex:1; min-width:0">
+    <div class="item-card-icon">📁</div>
+    <div class="item-card-body">
+      <div class="item-card-title">SharePoint Backup</div>
+      <div class="item-card-meta">
+        {% if sp.client_id and sp.site_id and sp.drive_id %}
+        <span class="item-card-meta-row">
+          <span style="color:var(--text-subtle)">{{ t('backup.sharepoint.site') }}:</span>
+          <span>{{ sp.site_name }}</span>
+        </span>
+        <span class="item-card-meta-row">
+          <span style="color:var(--text-subtle)">{{ t('backup.sharepoint.folder') }}:</span>
+          <span class="mono">{{ sp.library }}</span>
+        </span>
+        {% else %}
+        <span class="item-card-meta-row" style="color:var(--text-muted)">{{ t('backup.sharepoint.not_configured') }}</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="item-card-actions">
+    {% if sp.client_id and sp.site_id and sp.drive_id %}
+    <span class="badge badge-valid">{{ t('common.configured') }}</span>
+    <button type="button" class="btn btn-sm btn-secondary"
+            hx-post="/ui/backup/run"
+            hx-target="#backup-status"
+            hx-swap="innerHTML">{{ t('backup.run') }}</button>
+    <a href="/backup/sharepoint/reset" class="btn btn-sm btn-danger">{{ t('common.delete') }}</a>
+    {% else %}
+    <span class="badge badge-unknown">{{ t('common.not_configured') }}</span>
+    <a href="/backup/sharepoint/wizard" class="btn btn-sm btn-primary">{{ t('backup.wizard') }}</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if sp.client_id and sp.site_id and sp.drive_id %}
+
+{# ── Backup encryption key ─────────────────────────────────── #}
+<div class="card" style="margin-top:1rem">
+  <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; margin-bottom:0.75rem">
+    <div>
+      <strong style="font-size:0.95rem">{{ t('backup.key.section_title') }}</strong>
+      <p style="margin:0.25rem 0 0; color:var(--text-muted); font-size:0.85rem">{{ t('backup.key.section_subtitle') }}</p>
+    </div>
+    <a href="/ui/backup/key/emergency-kit" class="btn btn-sm btn-secondary" download>
+      ⬇ {{ t('sharepoint.key.download_kit') }}
+    </a>
+  </div>
+
+  <details>
+    <summary style="cursor:pointer; font-size:0.88rem; color:var(--text-muted)">{{ t('backup.key.show_details') }}</summary>
+    <div style="margin-top:0.75rem; display:grid; gap:1rem; grid-template-columns:1fr 1fr">
+
+      {# show key #}
+      <form hx-post="/ui/backup/key/show" hx-target="#key-show-result" hx-swap="innerHTML"
+            style="display:flex; flex-direction:column; gap:0.4rem">
+        {{ csrf_input() }}
+        <label style="font-size:0.82rem; color:var(--text-muted)">{{ t('backup.key.show_label') }}</label>
+        <div style="display:flex; gap:0.5rem">
+          <input type="password" name="password" autocomplete="current-password" required
+                 placeholder="{{ t('backup.key.password_placeholder') }}" style="flex:1">
+          <button type="submit" class="btn btn-sm btn-secondary">{{ t('backup.key.show_button') }}</button>
+        </div>
+        <div id="key-show-result"></div>
+      </form>
+
+      {# rotate key #}
+      <form hx-post="/ui/backup/key/rotate" hx-target="#key-rotate-result" hx-swap="innerHTML"
+            hx-confirm="{{ t('backup.key.rotate_confirm') }}"
+            style="display:flex; flex-direction:column; gap:0.4rem">
+        {{ csrf_input() }}
+        <label style="font-size:0.82rem; color:var(--text-muted)">{{ t('backup.key.rotate_label') }}</label>
+        <div style="display:flex; gap:0.5rem">
+          <input type="password" name="password" autocomplete="current-password" required
+                 placeholder="{{ t('backup.key.password_placeholder') }}" style="flex:1">
+          <button type="submit" class="btn btn-sm btn-danger">{{ t('backup.key.rotate_button') }}</button>
+        </div>
+        <div id="key-rotate-result"></div>
+      </form>
+
+    </div>
+  </details>
+</div>
+
+<div id="backup-status" style="margin-top:0.75rem; padding:0 0.25rem; font-size:0.875rem"></div>
+
+<form method="post" action="/ui/backup"
+      style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap; margin-top:0.75rem; padding:0 0.25rem">{{ csrf_input() }}
+  <label style="font-size:0.875rem; color:var(--text-muted)">{{ t('backup.keep_last') }}</label>
+  <input type="number" name="max_backups" value="{{ sp.max_backups }}" min="0" max="999"
+         style="width:72px">
+  <label style="font-size:0.875rem; color:var(--text-muted)">{{ t('backup.keep_unit') }}
+    <span style="font-size:0.8rem; color:var(--text-subtle)">{{ t('backup.no_limit') }}</span>
+  </label>
+  <button type="submit" class="btn btn-sm btn-secondary">{{ t('common.save') }}</button>
+</form>
+
+<div class="card" style="margin-top:1rem">
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.875rem">
+    <strong style="font-size:0.875rem">{{ t('backup.files_title') }}</strong>
+    <div style="display:flex; align-items:center; gap:0.5rem">
+      <span id="files-loading" class="htmx-indicator" style="font-size:0.75rem; color:var(--text-muted)">{{ t('backup.loading') }}</span>
+      <button type="button" class="btn btn-sm"
+              hx-get="/ui/backup/files"
+              hx-target="#backup-files"
+              hx-swap="innerHTML"
+              hx-indicator="#files-loading">{{ t('backup.refresh') }}</button>
+    </div>
+  </div>
+  <div id="backup-files"
+       hx-get="/ui/backup/files"
+       hx-trigger="load"
+       hx-swap="innerHTML"
+       hx-indicator="#files-loading">
+    <span style="color:var(--text-muted); font-size:0.875rem">{{ t('backup.loading') }}</span>
+  </div>
+</div>
+
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{{ t('restore.title') }} — acme-deployer{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>{{ t('restore.title') }}</h1>
+    <p class="page-subtitle">{{ t('restore.subtitle') }}</p>
+  </div>
+  <div class="page-header-actions">
+    <a href="/backup" class="btn btn-secondary">← {{ t('common.cancel') }}</a>
+  </div>
+</div>
+
+{% if request.query_params.get('ok') %}
+<div style="background:var(--success-bg); border:1px solid var(--success-border); color:var(--success-text); padding:0.85rem 1rem; border-radius:var(--radius-sm); margin-bottom:1rem">
+  <strong>{{ t('restore.applied_title') }}</strong>
+  <div style="margin-top:0.3rem; font-size:0.88rem">{{ t('restore.applied_body') }}</div>
+</div>
+{% endif %}
+{% if request.query_params.get('error') %}
+<div style="background:var(--danger-bg); border:1px solid var(--danger-border); color:var(--danger-text); padding:0.85rem 1rem; border-radius:var(--radius-sm); margin-bottom:1rem">
+  {{ request.query_params.get('error') }}
+</div>
+{% endif %}
+
+<form method="post" action="/ui/backup/restore/validate" enctype="multipart/form-data">
+  {{ csrf_input() }}
+
+  {# ── Source ────────────────────────────────────────────── #}
+  <div class="card" style="margin-bottom:1rem">
+    <strong style="font-size:0.95rem">{{ t('restore.source_title') }}</strong>
+    <p style="color:var(--text-muted); font-size:0.85rem; margin:0.3rem 0 1rem">{{ t('restore.source_subtitle') }}</p>
+
+    {% if sp_configured %}
+    <label style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.5rem">
+      <input type="radio" name="source" value="sharepoint" checked onchange="document.getElementById('sp-list').hidden = false; document.getElementById('upload-block').hidden = true">
+      <span>{{ t('restore.source_sharepoint') }}</span>
+    </label>
+    <div id="sp-list" style="margin:0.5rem 0 1rem; padding-left:1.5rem">
+      {% if sp_error %}
+        <p style="color:var(--danger); font-size:0.85rem">{{ sp_error }}</p>
+      {% elif files %}
+        <select name="sp_filename" style="width:100%">
+          {% for f in files %}
+            <option value="{{ f.name }}">{{ f.name }} ({{ (f.size / 1024) | round(1) }} KB)</option>
+          {% endfor %}
+        </select>
+      {% else %}
+        <p style="color:var(--text-muted); font-size:0.85rem">{{ t('restore.no_remote_backups') }}</p>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <label style="display:flex; align-items:center; gap:0.5rem">
+      <input type="radio" name="source" value="upload" {% if not sp_configured %}checked{% endif %} onchange="document.getElementById('upload-block').hidden = false; if (document.getElementById('sp-list')) document.getElementById('sp-list').hidden = true">
+      <span>{{ t('restore.source_upload') }}</span>
+    </label>
+    <div id="upload-block" style="margin-top:0.5rem; padding-left:1.5rem" {% if sp_configured %}hidden{% endif %}>
+      <input type="file" name="backup_file" accept=".enc">
+    </div>
+  </div>
+
+  {# ── Key ───────────────────────────────────────────────── #}
+  <div class="card" style="margin-bottom:1rem">
+    <strong style="font-size:0.95rem">{{ t('restore.key_title') }}</strong>
+    <p style="color:var(--text-muted); font-size:0.85rem; margin:0.3rem 0 0.75rem">{{ t('restore.key_subtitle') }}</p>
+    <textarea name="key_hex" rows="3" required
+              placeholder="AABBCCDD-EEFF0011-..."
+              style="width:100%; font-family:var(--font-mono); font-size:0.9rem; padding:0.6rem"></textarea>
+  </div>
+
+  <button type="submit" class="btn btn-primary">{{ t('restore.validate_button') }}</button>
+</form>
+
+{% endblock %}

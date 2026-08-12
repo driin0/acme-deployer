@@ -1,0 +1,122 @@
+{% extends "auth_base.html" %}
+{% block title %}{{ t('login.title') }} — acme-deployer{% endblock %}
+{% block auth_content %}
+
+<div class="auth-shell">
+
+  {# ── Hero panel (left, hidden on small screens) ──────────────── #}
+  <aside class="auth-hero">
+    <div class="auth-hero-brand">
+      <span class="auth-hero-brand-mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+      </span>
+      <span>acme-deployer</span>
+    </div>
+
+    <div class="auth-hero-content">
+      <h1 class="auth-hero-title">{{ t('login.hero_title') }}</h1>
+      <p class="auth-hero-subtitle">{{ t('login.hero_subtitle') }}</p>
+
+      <div class="auth-hero-features">
+        <div class="auth-hero-feature">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>{{ t('login.hero_feature_1') }}</span>
+        </div>
+        <div class="auth-hero-feature">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>{{ t('login.hero_feature_2') }}</span>
+        </div>
+        <div class="auth-hero-feature">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>{{ t('login.hero_feature_3') }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="auth-hero-footer">
+      © acme-deployer
+    </div>
+  </aside>
+
+  {# ── Auth form panel (right) ───────────────────────────────── #}
+  <main class="auth-panel">
+    <div class="auth-card">
+
+      <div class="auth-mobile-brand">
+        <span class="auth-mobile-brand-mark">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+        </span>
+        <span>acme-deployer</span>
+      </div>
+
+      <h2 class="auth-card-title">{{ t('login.card_title') }}</h2>
+      <p class="auth-card-subtitle">{{ t('login.card_subtitle') }}</p>
+
+      {% if error %}
+      <div class="auth-error" role="alert">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span>{{ t('login.error') }}</span>
+      </div>
+      {% endif %}
+
+      <form method="post" action="/auth/login">
+        {{ csrf_input() }}
+
+        <div class="field">
+          <label>{{ t('login.username') }}</label>
+          <input name="username" type="text" required autofocus autocomplete="username">
+        </div>
+
+        <div class="field">
+          <label>{{ t('login.password') }}</label>
+          <input name="password" type="password" required autocomplete="current-password">
+        </div>
+
+        <button type="button" class="auth-totp-toggle" id="auth-totp-toggle">
+          {{ t('login.has_2fa') }}
+        </button>
+
+        <div class="field auth-totp-field" id="auth-totp-field">
+          <label>{{ t('login.totp_full') }}</label>
+          <input name="totp_code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456">
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%; margin-top:0.75rem">
+          {{ t('login.submit') }}
+        </button>
+      </form>
+
+      {% if oauth_enabled %}
+      <div class="auth-divider">{{ t('login.or') }}</div>
+      <a href="/auth/oauth/login" class="auth-oauth-btn">
+        <svg width="18" height="18" viewBox="0 0 23 23" fill="none">
+          <rect x="1" y="1" width="10" height="10" fill="#f25022"/>
+          <rect x="12" y="1" width="10" height="10" fill="#7fba00"/>
+          <rect x="1" y="12" width="10" height="10" fill="#00a4ef"/>
+          <rect x="12" y="12" width="10" height="10" fill="#ffb900"/>
+        </svg>
+        <span>{{ t('login.oauth') }}</span>
+      </a>
+      {% endif %}
+    </div>
+  </main>
+
+</div>
+
+<script>
+(function () {
+  var toggle = document.getElementById('auth-totp-toggle');
+  var field  = document.getElementById('auth-totp-field');
+  if (!toggle || !field) return;
+  toggle.addEventListener('click', function () {
+    field.classList.toggle('show');
+    if (field.classList.contains('show')) {
+      var input = field.querySelector('input');
+      if (input) input.focus();
+      toggle.style.display = 'none';
+    }
+  });
+})();
+</script>
+
+{% endblock %}

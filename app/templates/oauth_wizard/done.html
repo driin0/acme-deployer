@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width:600px; margin:2rem auto">
+  <h2>{{ t('oauth.done.title') }}</h2>
+  <p>{{ t('oauth.done.created_before') }} <strong>acme-deployer-oauth</strong> {{ t('oauth.done.created_after') }}</p>
+  <p><strong>Client ID:</strong> {{ client_id }}</p>
+  {% if portal_url %}
+  <p>
+    <a href="{{ portal_url }}" target="_blank" class="btn">
+      {{ t('oauth.done.open_portal') }}
+    </a>
+  </p>
+  {% endif %}
+  <a href="/settings" class="btn btn-primary">{{ t('wizard.back_to_settings') }}</a>
+</div>
+{% endblock %}

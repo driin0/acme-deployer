@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ t('azw.title') }} — acme-deployer{% endblock %}
+{% block content %}
+<h1>{{ t('azw.zones.title') }}</h1>
+<div class="card">
+  {% if error %}
+  <div style="background:#fee2e2; color:#b91c1c; padding:0.75rem; border-radius:var(--radius); margin-bottom:1rem">
+    {{ t('azw.zones.error') }} {{ error }}
+  </div>
+  {% endif %}
+
+  {% if zones %}
+  <p style="margin-bottom:1rem; font-size:0.875rem; color:var(--text-muted)">
+    {{ t('azw.zones.text') }}
+  </p>
+  <form method="post" action="{{ post_url }}">{{ csrf_input() }}
+    {% for zone in zones %}
+    <label style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.5rem; cursor:pointer">
+      {% if zone.name in existing_zones %}
+      <input type="checkbox" name="zone_id" value="{{ zone.id }}" checked disabled>
+      <span>{{ zone.name }}</span>
+      <span style="font-size:0.75rem; color:var(--text-muted)">{{ t('azw.zones.already') }}</span>
+      {% else %}
+      <input type="checkbox" name="zone_id" value="{{ zone.id }}">
+      <span>{{ zone.name }}</span>
+      {% endif %}
+    </label>
+    {% endfor %}
+    <div style="display:flex; gap:0.5rem; margin-top:1.5rem">
+      <button type="submit" class="btn btn-primary">{{ t('azw.zones.assign_save') }}</button>
+      <a href="{{ cancel_url }}" class="btn">{{ t('common.cancel') }}</a>
+    </div>
+  </form>
+  {% else %}
+  <p style="color:var(--text-muted); margin-bottom:1rem">{{ t('azw.zones.none') }}</p>
+  <a href="{{ cancel_url }}" class="btn">← {{ t('common.back') }}</a>
+  {% endif %}
+</div>
+{% endblock %}

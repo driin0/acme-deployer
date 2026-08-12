@@ -1,0 +1,47 @@
+<tr id="row-{{ cert.name | replace('.', '_') | replace('*', 'wildcard') }}"
+  {% if cert.status == 'renewing' %}
+    hx-get="/api/renew/{{ cert.name }}/poll/{{ cert.poll_run_id }}"
+    hx-trigger="every 5s"
+    hx-swap="outerHTML"
+    hx-target="#row-{{ cert.name | replace('.', '_') | replace('*', 'wildcard') }}"
+  {% endif %}>
+  <td><strong class="mono">{{ cert.name }}</strong></td>
+  <td class="mono" style="color:var(--text-muted); font-size:0.8rem">{{ cert.domains | join(', ') }}</td>
+  <td style="font-size:0.8375rem; color:{% if cert.status in ['expiring','expired'] %}var(--warning-text){% else %}var(--text-muted){% endif %}">{{ cert.expires or '—' }}</td>
+  <td><span class="badge badge-{{ cert.status }}">{{ t('cert.status.' + cert.status) }}</span></td>
+  <td>
+    <div style="display:flex; gap:0.3rem; justify-content:flex-end">
+    {% if cert.status == 'renewing' %}
+      <button class="btn btn-sm btn-secondary" disabled title="{{ t('cert.status.renewing') }}">↻</button>
+      <button class="btn btn-sm btn-secondary" disabled title="{{ t('cert.action.deploy') }}">⬆</button>
+    {% else %}
+      <button class="btn btn-sm btn-primary btn-renew btn-action"
+              hx-post="/api/renew/{{ cert.name }}"
+              hx-target="#row-{{ cert.name | replace('.', '_') | replace('*', 'wildcard') }}"
+              hx-swap="outerHTML"
+              hx-disabled-elt="this"
+              title="{{ t('cert.action.renew') }}">
+        <span class="btn-text">↻</span>
+      </button>
+      <button class="btn btn-sm btn-secondary btn-action"
+              hx-post="/api/deploy/{{ cert.name }}"
+              hx-target="#row-{{ cert.name | replace('.', '_') | replace('*', 'wildcard') }}"
+              hx-swap="outerHTML"
+              hx-disabled-elt="this"
+              title="{{ t('cert.action.deploy') }}">⬆</button>
+    {% endif %}
+    </div>
+  </td>
+</tr>
+{% if error_output is defined and error_output %}
+<tr id="row-{{ cert.name | replace('.', '_') | replace('*', 'wildcard') }}-err">
+  <td colspan="5" style="padding:0 1.125rem 0.75rem; border-bottom:1px solid var(--border)">
+    <details open>
+      <summary style="color:var(--danger-text); cursor:pointer; font-size:0.8125rem; font-weight:500; padding:0.4rem 0">
+        ⚠ {{ t('cert.renew_failed') }}
+      </summary>
+      <pre>{{ error_output }}</pre>
+    </details>
+  </td>
+</tr>
+{% endif %}

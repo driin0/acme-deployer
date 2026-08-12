@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.certificates') }} — acme-deployer{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>{% if cert %}{{ t('cert.edit_title') }}{% else %}{{ t('cert.new_title') }}{% endif %}</h1>
+    <p class="page-subtitle">{% if cert %}{{ cert.name }}{% else %}{{ t('cert.new_subtitle') }}{% endif %}</p>
+  </div>
+  <div class="page-header-actions">
+    <a href="/certificates" class="btn btn-secondary">← {{ t('common.back') }}</a>
+  </div>
+</div>
+
+<div style="max-width:640px">
+<div class="card">
+  <form method="post" action="{% if cert %}/ui/certificates/{{ cert.name }}{% else %}/ui/certificates{% endif %}">{{ csrf_input() }}
+    <div class="field"><label>{{ t('common.name') }}</label><input name="name" value="{{ cert.name if cert else '' }}" required></div>
+    <div class="field">
+      <label>{{ t('cert.domains') }}</label>
+      <div class="tag-input" id="domains-wrap" data-tag-input="domains-hidden" tabindex="0">
+        <input type="text" id="domains-text" placeholder="example.com" autocomplete="off" autocapitalize="none" spellcheck="false">
+      </div>
+      <input type="hidden" name="domains" id="domains-hidden" value="{{ cert.domains | join(',') if cert else '' }}">
+      <div class="field-hint">{{ t('cert.domains_hint') }}</div>
+    </div>
+    <div class="field">
+      <label>DNS Provider</label>
+      <select name="dns_provider" id="dns_provider"
+              data-search-placeholder="{{ t('common.search_placeholder') }}"
+              data-no-match-label="{{ t('common.no_match') }}"
+              data-available-label="{{ t('common.available') }}">
+        {% for p in providers %}
+        <option value="{{ p.code }}"
+                data-configured="{{ 'true' if p.is_configured else 'false' }}"
+                {% if cert and cert.dns_provider == p.code %}selected{% endif %}>{{ p.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div id="dns-fields"></div>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:1.5rem 0">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.75rem">
+      <strong style="font-size:0.9rem">{{ t('cert.deploy_targets') }}</strong>
+      <a id="add-nas-link" href="/synology/nas/new" class="field-hint" style="color:var(--primary); margin:0">+ {{ t('synology.add') }}</a>
+    </div>
+
+    {% if synology_nas %}
+    <div style="display:flex; flex-direction:column; gap:0.5rem; margin-bottom:0.75rem">
+      {% for nas in synology_nas %}
+      {% set is_selected = targets_display | selectattr('nas_id', 'equalto', nas.id) | list %}
+      {% set target = is_selected[0] if is_selected else none %}
+      <div class="card" style="padding:0.75rem 1rem">
+        <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap">
+          <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; font-weight:500">
+            <input type="checkbox" name="nas_id" value="{{ nas.id }}"
+                   {{ 'checked' if target else '' }}>
+            {{ nas.name }}
+          </label>
+          <small style="color:var(--text-muted)">{{ nas.host }}:{{ nas.port }}</small>
+          <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.875rem; cursor:pointer; margin-left:auto">
+            <input type="checkbox" name="nas_default_{{ nas.id }}"
+                   {{ 'checked' if target and target.as_default else '' }}>
+            {{ t('cert.nas_default') }}
+          </label>
+        </div>
+        <div style="margin-top:0.5rem">
+          <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.25rem">
+            <span style="font-size:0.8rem; color:var(--text-muted)">{{ t('cert.nas_services') }}</span>
+            <button type="button" class="btn btn-sm"
+                    hx-get="/ui/synology/nas/{{ nas.id }}/services?selected={{ target.services | join(',') if target and target.services else '' }}"
+                    hx-target="#svc-area-{{ nas.id }}"
+                    hx-swap="outerHTML"
+                    hx-indicator="#svc-loading-{{ nas.id }}"
+                    style="font-size:0.75rem; padding:0.1rem 0.5rem; height:auto; line-height:1.4">
+              ↻ {{ t('cert.nas_load_services') }}
+            </button>
+            <span id="svc-loading-{{ nas.id }}" class="htmx-indicator" style="font-size:0.75rem; color:var(--text-muted)">{{ t('common.loading') }}</span>
+          </div>
+          <div id="svc-area-{{ nas.id }}">
+            {% if target and target.services %}
+            <div style="display:flex; flex-wrap:wrap; gap:0.4rem">
+              {% for svc in target.services %}
+              <label class="service-pill">
+                <input type="checkbox" name="nas_services_{{ nas.id }}" value="{{ svc }}" checked>
+                {{ svc }}
+              </label>
+              {% endfor %}
+            </div>
+            {% else %}
+            <span style="font-size:0.8rem; color:var(--text-muted)">{{ t('cert.nas_no_services') }}</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p style="color:var(--text-muted); font-size:0.875rem; margin-bottom:0.75rem">
+      {{ t('cert.no_nas') }}
+    </p>
+    {% endif %}
+
+    {# ── Fortinet targets ─────────────────────────────────────── #}
+    {% set fortinet_target_ids = fortinet_targets_display | map(attribute='device_id') | list %}
+    <div style="display:flex; align-items:center; justify-content:space-between; margin:1.25rem 0 0.75rem">
+      <strong style="font-size:0.9rem">Fortinet</strong>
+      <a id="add-fortinet-link" href="/fortinet/devices/new" class="field-hint" style="color:var(--primary); margin:0">+ {{ t('fortinet.add') }}</a>
+    </div>
+
+    {% if fortinet_devices %}
+    <div style="display:flex; flex-direction:column; gap:0.5rem; margin-bottom:0.75rem">
+      {% for d in fortinet_devices %}
+      {% set ft = (fortinet_targets_display | selectattr('device_id', 'equalto', d.id) | list) %}
+      {% set tgt = ft[0] if ft else none %}
+      <div class="card" style="padding:0.75rem 1rem">
+        <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap">
+          <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; font-weight:500">
+            <input type="checkbox" name="fortinet_id" value="{{ d.id }}"
+                   {{ 'checked' if tgt else '' }}>
+            {{ d.name }}
+          </label>
+          <small style="color:var(--text-muted)">{{ d.host }}:{{ d.port }}{% if d.vdom %} · vdom {{ d.vdom }}{% endif %}</small>
+        </div>
+        <div style="margin-top:0.5rem; display:flex; flex-wrap:wrap; gap:1rem; padding-left:1.5rem">
+          <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.875rem; cursor:pointer">
+            <input type="checkbox" name="fortinet_admin_{{ d.id }}"
+                   {{ 'checked' if tgt and tgt.as_admin_cert else '' }}>
+            {{ t('fortinet.target.as_admin') }}
+          </label>
+          <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.875rem; cursor:pointer">
+            <input type="checkbox" name="fortinet_sslvpn_{{ d.id }}"
+                   {{ 'checked' if tgt and tgt.as_ssl_vpn_cert else '' }}>
+            {{ t('fortinet.target.as_sslvpn') }}
+          </label>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p style="color:var(--text-muted); font-size:0.875rem; margin-bottom:0.75rem">
+      {{ t('fortinet.empty.short') }}
+    </p>
+    {% endif %}
+
+    {% set inline_targets = targets_display | selectattr('is_inline') | list %}
+    {% if inline_targets %}
+    <details style="margin-top:1rem">
+      <summary style="font-size:0.875rem; color:var(--text-muted); cursor:pointer">
+        {{ t('cert.inline_targets_legacy') }}
+      </summary>
+      <div id="targets-container">
+      {% for tgt in inline_targets %}
+      <div class="card" style="margin-top:0.5rem; padding:1rem">
+        <small style="color:var(--text-muted)">{{ tgt.host }}:{{ tgt.port }} — {{ tgt.username }}</small>
+        <input type="hidden" name="target_host_{{ loop.index0 }}" value="{{ tgt.host }}">
+        <input type="hidden" name="target_port_{{ loop.index0 }}" value="{{ tgt.port }}">
+        <input type="hidden" name="target_user_{{ loop.index0 }}" value="{{ tgt.username }}">
+        {% if tgt.as_default %}
+        <input type="hidden" name="target_default_{{ loop.index0 }}" value="1">
+        {% endif %}
+      </div>
+      {% endfor %}
+      </div>
+    </details>
+    {% endif %}
+
+    <button type="submit" class="btn btn-primary" style="margin-top:1.5rem">{{ t('common.save') }}</button>
+    <a href="/certificates" class="btn">{{ t('common.cancel') }}</a>
+  </form>
+</div>
+</div>
+<script>
+const providers = {{ providers | tojson }};
+const dnsCredentials = {{ dns_credentials | tojson }};
+const existingCredentialId = {{ dns_credential_id | tojson }};
+// Strings for the markup this script builds, handed over from Jinja so the
+// JavaScript stays language-agnostic.
+const T = {
+  credential:       {{ t('cert.credential') | tojson }},
+  selectCredential: {{ t('cert.select_credential') | tojson }},
+  noCredential:     {{ t('cert.no_credential') | tojson }},
+  addCredential:    {{ t('cert.add_credential') | tojson }},
+  wizardCert:       {{ t('cert.wizard_cert') | tojson }},
+};
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function credentialAddHint(code) {
+  const next = encodeURIComponent(window.location.pathname);
+  if (code === 'azuredns') {
+    return `<a href="/dns-providers/new?type=azuredns&next=${next}" style="color:var(--primary)">+ Client secret</a>`
+         + `<span style="color:var(--border)"> · </span>`
+         + `<a href="/azure-dns/wizard?next=${next}" style="color:var(--primary)">+ ${T.wizardCert}</a>`;
+  }
+  return `<a href="/dns-providers/new?type=${encodeURIComponent(code)}&next=${next}" style="color:var(--primary)">+ ${T.addCredential}</a>`;
+}
+
+function renderFields() {
+  const code = document.getElementById('dns_provider').value;
+  const prov = providers.find(p => p.code === code);
+  const container = document.getElementById('dns-fields');
+  if (!prov || !prov.fields.length) { container.innerHTML = ''; return; }
+
+  const saved = dnsCredentials.filter(c => c.type === code);
+
+  if (saved.length > 0) {
+    container.innerHTML = `<div class="field"><label>${T.credential}</label>
+      <select id="cred_select" name="dns_credential_id" required>
+        <option value="">${T.selectCredential}</option>
+        ${saved.map(c => `<option value="${esc(c.id)}"${c.id === existingCredentialId ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}
+      </select>
+      <div class="field-hint">${credentialAddHint(code)}</div>
+    </div>`;
+    initCustomSelects(container);
+  } else {
+    container.innerHTML = `<div style="padding:0.75rem 1rem; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); font-size:0.875rem">
+      <span style="color:var(--text-muted)">${T.noCredential}</span>
+      <span style="margin-left:0.5rem">${credentialAddHint(code)}</span>
+    </div>`;
+  }
+}
+
+document.getElementById('dns_provider').addEventListener('change', renderFields);
+// renderFields() reaches initCustomSelects(), which lives in app.js — loaded
+// with defer, so it has not run yet while this inline script is parsed.
+// Deferred scripts finish before DOMContentLoaded, so waiting for it is enough.
+document.addEventListener('DOMContentLoaded', renderFields);
+
+// Inject ?next= into the add-NAS link
+(function() {
+  const a = document.getElementById('add-nas-link');
+  if (a) a.href = '/synology/nas/new?next=' + encodeURIComponent(window.location.pathname);
+})();
+
+</script>
+{% endblock %}

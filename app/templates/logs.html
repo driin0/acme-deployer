@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.logs') }} — acme-deployer{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>{{ t('nav.logs') }}</h1>
+    <p class="page-subtitle">{{ t('logs.subtitle') }}</p>
+  </div>
+</div>
+
+<div hx-get="/ui/logs/partial" hx-trigger="load, every 10s" hx-swap="innerHTML">
+  <div style="padding:2rem; text-align:center; color:var(--text-muted)">{{ t('common.loading') }}</div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,20 @@
+{# Re-rendered server-side after a renewal/deploy completes; HTMX OOB-swaps it
+   into #stats-grid so the dashboard counters track the certificate status
+   without a full page refresh. #}
+{%- set valid_count    = certs | selectattr('status', 'equalto', 'valid')    | list | length -%}
+{%- set expiring_count = (certs | selectattr('status', 'equalto', 'expiring') | list | length)
+                       + (certs | selectattr('status', 'equalto', 'expired')  | list | length) -%}
+<div class="stats-grid" id="stats-grid"{% if oob %} hx-swap-oob="outerHTML:#stats-grid"{% endif %}>
+  <div class="stat-card stat-card--success">
+    <div class="stat-number">{{ valid_count }}</div>
+    <div class="stat-label">{{ t('dashboard.stat.valid') }}</div>
+  </div>
+  <div class="stat-card stat-card--warning">
+    <div class="stat-number">{{ expiring_count }}</div>
+    <div class="stat-label">{{ t('dashboard.stat.expiring') }}</div>
+  </div>
+  <div class="stat-card stat-card--neutral">
+    <div class="stat-number">{{ certs | length }}</div>
+    <div class="stat-label">{{ t('dashboard.stat.total') }}</div>
+  </div>
+</div>

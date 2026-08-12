@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ t('azw.title') }} — acme-deployer{% endblock %}
+{% block content %}
+<h1>{{ t('azw.intro.title') }}</h1>
+<div class="card">
+  <p style="margin-bottom:1rem">{{ t('azw.intro.creates') }}</p>
+  <ul style="margin-left:1.5rem; margin-bottom:1.5rem; line-height:1.8">
+    <li>{{ t('azw.intro.li1') }}</li>
+    <li>{{ t('azw.intro.li2') }}</li>
+    <li>{{ t('azw.intro.li3') }}</li>
+  </ul>
+  <p style="margin-bottom:1.5rem; color:var(--text-muted); font-size:0.875rem">
+    {{ t('azw.intro.perms_before') }} <code>Application.ReadWrite.All</code> {{ t('azw.intro.perms_and') }}
+    <code>AppRoleAssignment.ReadWrite.All</code> {{ t('azw.intro.perms_after') }}
+  </p>
+  <form method="post" action="/azure-dns/wizard/start">{{ csrf_input() }}
+    {% if next_url %}<input type="hidden" name="next_url" value="{{ next_url }}">{% endif %}
+    <div class="field">
+      <label>{{ t('azw.intro.name_label') }}</label>
+      <input name="name" required placeholder="{{ t('azw.intro.name_placeholder') }}" autocomplete="off">
+    </div>
+    <div style="display:flex; gap:0.5rem; margin-top:0.5rem">
+      <button type="submit" class="btn btn-primary">{{ t('azw.intro.start_auth') }} →</button>
+      <a href="{{ next_url or '/dns-providers' }}" class="btn">{{ t('common.cancel') }}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

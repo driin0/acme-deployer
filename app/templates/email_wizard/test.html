@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width:600px; margin:2rem auto">
+  <h2>{{ t('emailw.test.title') }}</h2>
+  {% if error %}
+  <p style="color:var(--danger)">{{ t('common.error_prefix') }} {{ error }}</p>
+  {% endif %}
+  <form method="post" action="/notifications/email/wizard/test-send">{{ csrf_input() }}
+    <div class="field">
+      <label>{{ t('emailw.test.recipients') }}</label>
+      <input name="to" value="{{ to_addresses | join(', ') }}" required>
+    </div>
+    <div style="display:flex; gap:1rem">
+      <button type="submit" class="btn btn-primary">{{ t('emailw.test.send') }}</button>
+      <a href="/notifications/email/wizard/done" class="btn">{{ t('common.skip') }}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

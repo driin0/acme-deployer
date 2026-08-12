@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width:700px; margin:2rem auto">
+  <h2>{{ t('emailw.ps.title') }}</h2>
+  <p>{{ t('emailw.ps.body', mailbox=from_address) }}</p>
+  <pre style="background:var(--bg-alt); padding:1rem; overflow-x:auto; white-space:pre-wrap">New-ApplicationAccessPolicy `
+  -AppId "{{ graph_client_id }}" `
+  -PolicyScopeGroupId "{{ from_address }}" `
+  -AccessRight RestrictAccess `
+  -Description "Restrict acme-deployer to single mailbox"</pre>
+  <p>{{ t('emailw.ps.after') }}</p>
+  <form method="post" action="/notifications/email/wizard/powershell-done">{{ csrf_input() }}
+    <button type="submit" class="btn btn-primary">{{ t('emailw.ps.done_btn') }}</button>
+  </form>
+</div>
+{% endblock %}

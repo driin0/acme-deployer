@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}{{ t('dns.title') }} — acme-deployer{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>{{ t('dns.title') }}</h1>
+    <p class="page-subtitle">{{ t('dns.subtitle') }}</p>
+  </div>
+  <div class="page-header-actions">
+    <a href="/azure-dns/wizard" class="btn btn-secondary" style="display:inline-flex; align-items:center; gap:0.5rem">
+      ☁ Azure DNS <span class="type-pill" style="font-size:0.6rem; padding:0.1rem 0.4rem">wizard</span>
+    </a>
+    <a href="/dns-providers/new" class="btn btn-primary">+ {{ t('dns.add_provider') }}</a>
+  </div>
+</div>
+
+{% for az in azure_credentials %}
+<div class="item-card" id="azure-cred-{{ az.id }}">
+  <div style="display:flex; align-items:flex-start; gap:0.875rem; flex:1; min-width:0">
+    <div class="item-card-icon">☁</div>
+    <div class="item-card-body">
+      <div class="item-card-title">{{ az.name }}</div>
+      <div class="item-card-meta">
+        <span class="type-pill">Azure DNS</span>
+        <span class="item-card-meta-row" style="color:var(--text-subtle)">
+          <span class="mono">{{ az.client_id }}</span>
+        </span>
+      </div>
+    </div>
+  </div>
+  <div class="item-card-actions">
+    <span class="badge badge-ok">{{ t('common.configured') }}</span>
+    <a href="/azure-dns/credentials/{{ az.id }}/add-zones" class="btn btn-sm btn-secondary">{{ t('dns.manage_zones') }}</a>
+    <button type="button" class="btn btn-sm btn-danger"
+            data-cred-id="{{ az.id }}"
+            data-cred-name="{{ az.name | e }}"
+            onclick="openAzureDelModal(this.dataset.credId, this.dataset.credName)">
+      {{ t('common.delete') }}
+    </button>
+  </div>
+</div>
+{% endfor %}
+
+{% for p in providers %}
+<div class="item-card" id="dns-provider-{{ p.id }}">
+  <div style="display:flex; align-items:flex-start; gap:0.875rem; flex:1; min-width:0">
+    <div class="item-card-icon">◈</div>
+    <div class="item-card-body">
+      <div class="item-card-title">{{ p.name }}</div>
+      <div class="item-card-meta">
+        <span class="type-pill">{{ p.type }}</span>
+      </div>
+    </div>
+  </div>
+  <div class="item-card-actions">
+    <span class="badge badge-ok">{{ t('common.configured') }}</span>
+    <a href="/dns-providers/{{ p.id }}/edit" class="btn btn-sm btn-secondary">{{ t('common.edit') }}</a>
+    <button type="button" class="btn btn-sm btn-danger"
+            hx-delete="/ui/dns-providers/{{ p.id }}"
+            hx-confirm="{{ t('dns.delete_confirm', name=p.name) }}"
+            hx-target="#dns-provider-{{ p.id }}"
+            hx-swap="outerHTML">{{ t('common.delete') }}</button>
+  </div>
+</div>
+{% endfor %}
+
+{% if not azure_credentials and not providers %}
+<div style="background:var(--surface); border:1px solid var(--border); border-radius:var(--radius)">
+  <div class="empty-state">
+    <div class="empty-state-icon">◈</div>
+    <div class="empty-state-title">{{ t('dns.empty.title') }}</div>
+    <div class="empty-state-text">
+      {{ t('dns.empty.text') }}
+    </div>
+    <div style="display:flex; gap:0.75rem; justify-content:center; flex-wrap:wrap">
+      <a href="/azure-dns/wizard" class="btn btn-secondary">+ Azure DNS</a>
+      <a href="/dns-providers/new" class="btn btn-primary">+ {{ t('dns.add_provider') }}</a>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{# ── Azure credential delete modal ────────────────────────── #}
+<div id="azure-del-modal"
+     style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.45); align-items:center; justify-content:center"
+     role="dialog" aria-modal="true">
+  <div style="background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:1.5rem; max-width:440px; width:calc(100% - 2rem); box-shadow:0 8px 32px rgba(0,0,0,0.18)">
+    <h3 style="margin:0 0 0.25rem; font-size:1rem">{{ t('dns.azure_delete.title') }}</h3>
+    <p id="azure-del-name" style="font-weight:600; margin:0 0 0.75rem; font-size:0.95rem"></p>
+    <p style="color:var(--text-muted); font-size:0.875rem; margin:0 0 1.25rem">
+      {{ t('dns.azure_delete.body') }}
+    </p>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap; justify-content:flex-end">
+      <button onclick="closeAzureDelModal()" class="btn btn-secondary">{{ t('common.cancel') }}</button>
+      <button id="azure-del-local-btn" class="btn btn-secondary" style="border-color:var(--danger); color:var(--danger)">{{ t('dns.azure_delete.local_only') }}</button>
+      <a id="azure-del-full-link" href="#" class="btn btn-danger">{{ t('dns.azure_delete.also_azure') }} →</a>
+    </div>
+  </div>
+</div>
+
+<script>
+function openAzureDelModal(id, name) {
+  document.getElementById('azure-del-name').textContent = name;
+  document.getElementById('azure-del-local-btn').onclick = function () {
+    closeAzureDelModal();
+    htmx.ajax('DELETE', '/azure-dns/credentials/' + id, {
+      target: '#azure-cred-' + id,
+      swap: 'outerHTML'
+    });
+  };
+  document.getElementById('azure-del-full-link').href = '/azure-dns/credentials/' + id + '/cleanup';
+  document.getElementById('azure-del-modal').style.display = 'flex';
+}
+function closeAzureDelModal() {
+  document.getElementById('azure-del-modal').style.display = 'none';
+}
+</script>
+
+{% endblock %}

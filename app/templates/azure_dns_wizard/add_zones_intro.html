@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ t('azw.manage_zones_title') }} — acme-deployer{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>{{ t('dns.manage_zones') }}</h1>
+    <p class="page-subtitle">{{ cred.name }}</p>
+  </div>
+  <div class="page-header-actions">
+    <a href="/dns-providers" class="btn btn-secondary">← {{ t('dns.title') }}</a>
+  </div>
+</div>
+
+<div style="max-width:580px">
+<div class="card">
+  <p style="margin-bottom:1rem">
+    {{ t('azw.add_zones.text') }}
+  </p>
+  <p style="margin-bottom:1.5rem; font-size:0.875rem; color:var(--text-muted)">
+    {{ t('azw.subscription_label') }} {{ cred.subscription_id }}<br>
+    {{ t('azw.active_zones_label') }} {{ cred.dns_zones | join(', ') or '—' }}
+  </p>
+  <form method="post" action="/azure-dns/credentials/{{ cred.id }}/add-zones/start">{{ csrf_input() }}
+    <div style="display:flex; gap:0.5rem">
+      <button type="submit" class="btn btn-primary">{{ t('azw.auth_manage_zones') }} →</button>
+      <a href="/dns-providers" class="btn btn-secondary">{{ t('common.cancel') }}</a>
+    </div>
+  </form>
+</div>
+</div>
+
+{% endblock %}

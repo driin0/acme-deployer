@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ t('azw.cleanup.title') }} — acme-deployer{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>{{ t('azw.cleanup.title') }}</h1>
+    <p class="page-subtitle">{{ cred.name }}</p>
+  </div>
+  <div class="page-header-actions">
+    <a href="/dns-providers" class="btn btn-secondary">← {{ t('common.cancel') }}</a>
+  </div>
+</div>
+
+<div style="max-width:580px">
+
+{% if error %}
+<div style="background:var(--danger-bg, #fee2e2); border:1px solid var(--danger); border-radius:var(--radius); padding:1rem; margin-bottom:1rem; color:var(--danger); font-size:0.875rem">
+  {{ t('azw.cleanup.error') }} {{ error }}<br>
+  {{ t('azw.cleanup.error_hint') }}
+</div>
+{% endif %}
+
+<div class="card">
+  <p style="margin-bottom:0.75rem">
+    {{ t('azw.cleanup.text') }}
+  </p>
+  <div style="font-size:0.875rem; color:var(--text-muted); margin-bottom:1.5rem; display:flex; flex-direction:column; gap:0.3rem">
+    <span><strong>{{ t('azw.app_registration_label') }}</strong> acme-deployer-azuredns-{{ cred.name }}</span>
+    <span><strong>{{ t('azw.client_id_label') }}</strong> <span class="mono">{{ cred.client_id }}</span></span>
+    <span><strong>{{ t('azw.object_id_label') }}</strong> <span class="mono">{{ cred.app_object_id }}</span></span>
+    <span><strong>{{ t('azw.dns_zones_label') }}</strong> {{ cred.dns_zones | join(', ') or '—' }}</span>
+  </div>
+  <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:1.5rem">
+    {{ t('azw.cleanup.note') }}
+  </p>
+  <form method="post" action="/azure-dns/credentials/{{ cred.id }}/cleanup/start">{{ csrf_input() }}
+    <button type="submit" class="btn btn-danger">{{ t('azw.cleanup.auth_delete') }} →</button>
+  </form>
+</div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ t('totp.enroll_title') }} — acme-deployer{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>{{ t('totp.enroll_title') }}</h1>
+  <p class="page-header-sub">{{ t('totp.enroll_subtitle') }}</p>
+</div>
+
+<div class="card" style="max-width:600px">
+  {% if error %}
+    <p style="color:var(--danger); margin-bottom:1rem">{{ error }}</p>
+  {% endif %}
+
+  {% if qr_svg %}
+    <p>{{ t('totp.scan_qr') }}</p>
+    <div class="totp-qr-frame">
+      <div class="totp-qr-box">{{ qr_svg|safe }}</div>
+    </div>
+
+    <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:0.4rem">{{ t('totp.manual_secret') }}</p>
+    <div class="totp-secret-row">
+      <code class="totp-secret-value">{{ secret }}</code>
+      <button type="button" class="btn btn-secondary totp-copy-btn"
+              data-copy="{{ secret }}"
+              data-copied-label="{{ t('common.copied') }}"
+              aria-label="{{ t('common.copy') }}">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="9" width="13" height="13" rx="2"/>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+        <span class="totp-copy-label">{{ t('common.copy') }}</span>
+      </button>
+    </div>
+  {% endif %}
+
+  <form method="post" action="/profile/totp/verify" style="margin-top:1.5rem">
+    {{ csrf_input() }}
+    <div class="field">
+      <label>{{ t('totp.code') }}</label>
+      <input name="code" type="text" inputmode="numeric" maxlength="6" required autofocus>
+    </div>
+    <button type="submit" class="btn btn-primary">{{ t('totp.activate') }}</button>
+    <a href="/profile" class="btn btn-secondary" style="margin-left:0.5rem">{{ t('common.cancel') }}</a>
+  </form>
+</div>
+
+<script>
+(function () {
+  document.querySelectorAll('.totp-copy-btn').forEach(function (btn) {
+    btn.addEventListener('click', async function () {
+      var text = btn.dataset.copy || '';
+      var label = btn.querySelector('.totp-copy-label');
+      var original = label ? label.textContent : '';
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        // Fallback for non-secure contexts
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+      if (label) {
+        label.textContent = btn.dataset.copiedLabel || 'Copied';
+        btn.classList.add('totp-copy-btn--ok');
+        setTimeout(function () {
+          label.textContent = original;
+          btn.classList.remove('totp-copy-btn--ok');
+        }, 1500);
+      }
+    });
+  });
+})();
+</script>
+{% endblock %}

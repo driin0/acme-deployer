@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width:600px; margin:2rem auto">
+  <h2>{{ t('wizard.reset_done') }}</h2>
+  <p>{{ t('spw.reset_complete_text') }}</p>
+  <a href="/backup" class="btn btn-primary">{{ t('wizard.back_to_backup') }}</a>
+</div>
+{% endblock %}

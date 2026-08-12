@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ t('dashboard.title') }} — acme-deployer{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>{{ t('dashboard.title') }}</h1>
+    <p class="page-subtitle">{{ t('dashboard.subtitle') }}</p>
+  </div>
+  <div class="page-header-actions">
+    <button class="btn btn-primary"
+            hx-post="/api/renew"
+            hx-confirm="{{ t('dashboard.confirm_check') }}"
+            title="{{ t('dashboard.check_now_hint') }}"
+            hx-swap="none"
+            id="renew-btn">
+      ↻ {{ t('dashboard.check_now') }}
+    </button>
+  </div>
+</div>
+
+{# ── Stat cards ─────────────────────────────────────────────── #}
+{% include "partials/stats_grid.html" %}
+
+{# ── Certificate table ──────────────────────────────────────── #}
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>{{ t('cert.col.name') }}</th>
+        <th>{{ t('cert.domains') }}</th>
+        <th>{{ t('cert.expires') }}</th>
+        <th>{{ t('cert.col.status') }}</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for cert in certs %}
+        {% include "partials/cert_row.html" %}
+      {% else %}
+      <tr>
+        <td colspan="5">
+          <div class="empty-state">
+            <div class="empty-state-icon">🔐</div>
+            <div class="empty-state-title">{{ t('cert.empty.title') }}</div>
+            <div class="empty-state-text">{{ t('cert.empty.dashboard') }}</div>
+            <a href="/certificates" class="btn btn-primary">{{ t('common.add') }} →</a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width:780px; margin:2rem auto">
+  <h2 style="margin:0 0 0.25rem">{{ t('sharepoint.sites.title') }}</h2>
+  <p style="color:var(--text-muted); margin:0 0 1.25rem; font-size:0.9rem">{{ t('sharepoint.sites.subtitle') }}</p>
+
+  <div class="site-search">
+    <svg class="site-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="8"/>
+      <path d="m21 21-4.3-4.3"/>
+    </svg>
+    <input type="search" id="site-filter" placeholder="{{ t('sharepoint.sites.search_placeholder') }}" autofocus>
+    <span id="site-count" class="site-count"></span>
+  </div>
+
+  <ul id="sites-list" class="site-list" role="listbox"></ul>
+  <p id="sites-empty" class="site-empty" hidden>{{ t('sharepoint.sites.no_match') }}</p>
+
+  <form id="select-form" method="post" action="/backup/sharepoint/wizard/select" style="margin-top:1.25rem">{{ csrf_input() }}
+    <input type="hidden" name="site_id" id="selected-site-id">
+    <input type="hidden" name="site_name" id="selected-site-name">
+    <button type="submit" id="select-btn" class="btn btn-primary" disabled>
+      {{ t('sharepoint.sites.confirm') }}
+    </button>
+  </form>
+</div>
+
+<script>
+(function () {
+  var sites = {{ sites_json | safe }};
+  var listEl   = document.getElementById('sites-list');
+  var filterEl = document.getElementById('site-filter');
+  var emptyEl  = document.getElementById('sites-empty');
+  var countEl  = document.getElementById('site-count');
+  var siteIdIn = document.getElementById('selected-site-id');
+  var siteNmIn = document.getElementById('selected-site-name');
+  var btn      = document.getElementById('select-btn');
+  var selectedRow = null;
+
+  function render(filter) {
+    listEl.innerHTML = '';
+    var q = (filter || '').trim().toLowerCase();
+    var matches = sites.filter(function (s) {
+      if (!q) return true;
+      return (s.name || '').toLowerCase().indexOf(q) >= 0
+          || (s.url  || '').toLowerCase().indexOf(q) >= 0;
+    });
+    matches.forEach(function (s) {
+      var li = document.createElement('li');
+      li.className = 'site-row';
+      li.dataset.id = s.id;
+      li.dataset.name = s.name;
+      li.tabIndex = 0;
+      li.setAttribute('role', 'option');
+      var name = document.createElement('div');
+      name.className = 'site-row-name';
+      name.textContent = s.name || s.url;
+      var url = document.createElement('div');
+      url.className = 'site-row-url';
+      url.textContent = s.url || '';
+      li.appendChild(name);
+      if (s.url) li.appendChild(url);
+      li.addEventListener('click', function () { pick(li); });
+      li.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(li); }
+      });
+      listEl.appendChild(li);
+    });
+    emptyEl.hidden = matches.length > 0;
+    countEl.textContent = matches.length === sites.length
+      ? sites.length + ''
+      : matches.length + ' / ' + sites.length;
+  }
+
+  function pick(row) {
+    if (selectedRow) selectedRow.classList.remove('is-selected');
+    selectedRow = row;
+    row.classList.add('is-selected');
+    siteIdIn.value = row.dataset.id;
+    siteNmIn.value = row.dataset.name;
+    btn.disabled = false;
+  }
+
+  filterEl.addEventListener('input', function (e) { render(e.target.value); });
+  render('');
+})();
+</script>
+{% endblock %}

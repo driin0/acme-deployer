@@ -1,0 +1,24 @@
+<div id="console-dock" class="console-dock{% if collapsed %} console-dock--collapsed{% endif %}"{% if oob %} hx-swap-oob="true"{% endif %}
+     hx-get="/api/console{% if pinned %}?run_id={{ run.id }}{% endif %}"
+     {% if poll %}hx-trigger="{{ poll }}" hx-swap="outerHTML" hx-target="#console-dock"{% endif %}>
+  <div class="console-head">
+    <span class="console-dot console-dot--{{ head_status }}"></span>
+    <span class="console-title">{{ t('console.title') }}</span>
+    {% if run %}
+      <span class="console-meta mono">run #{{ run.id }}{% if cert_names %} · {{ cert_names|join(', ') }}{% endif %} · {{ run.triggered_by }} · {{ t('console.status.' + run.status) if run.status in ['running','success','failed','partial'] else run.status }}</span>
+    {% else %}
+      <span class="console-meta">{{ t('console.idle') }}</span>
+    {% endif %}
+    <button type="button" class="console-toggle" onclick="toggleConsole()" aria-label="toggle">▾</button>
+  </div>
+  <div class="console-body" id="console-steps" aria-live="polite">
+    {% for s in steps %}
+      <div class="console-line console-line--{{ s.status }}">
+        <span class="console-glyph">{{ s.glyph }}</span>
+        <span class="console-time mono">{{ s.time }}</span>
+        <span class="console-label">{{ s.label }}{% if s.detail %} <span class="console-detail">— {{ s.detail }}</span>{% endif %}</span>
+        {% if s.duration %}<span class="console-dur mono">{{ s.duration }}</span>{% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</div>

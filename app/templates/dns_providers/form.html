@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% block title %}{{ t('common.edit') if provider else t('common.add') }} {{ t('dns.title') }} — acme-deployer{% endblock %}
+{% block content %}
+
+{% set is_custom_existing = provider and provider.type and provider.type not in (provider_types | map(attribute='code') | list) %}
+
+{% if error %}
+<div class="card" style="border-left:3px solid var(--danger); margin-bottom:1rem">
+  <span style="color:var(--danger)">{{ error }}</span>
+</div>
+{% endif %}
+
+<div class="page-header">
+  <div>
+    <h1>{{ t('dns.edit_title') if provider else t('dns.add_title') }}</h1>
+    <p class="page-subtitle">{{ provider.name if provider else t('dns.new_subtitle') }}</p>
+  </div>
+  <div class="page-header-actions">
+    <a href="/dns-providers" class="btn btn-secondary">← {{ t('common.back') }}</a>
+  </div>
+</div>
+
+<div style="max-width:580px">
+  {# enctype is not optional: without multipart/form-data the browser posts a
+     file input as its filename, a plain string, and the upload silently does
+     nothing at all. #}
+  <form method="post" enctype="multipart/form-data"
+        action="{{ '/dns-providers/' + provider.id + '/edit' if provider else '/dns-providers' }}">{{ csrf_input() }}
+    {% if next_url %}<input type="hidden" name="next_url" value="{{ next_url }}">{% endif %}
+
+    <div class="field">
+      <label for="name">{{ t('dns.field.name') }}</label>
+      <input type="text" id="name" name="name"
+             value="{{ provider.name if provider else '' }}"
+             placeholder="{{ t('dns.field.name_placeholder') }}"
+             required>
+      <div class="field-hint">{{ t('dns.field.name_hint') }}</div>
+    </div>
+
+    <div class="field">
+      <label for="type">{{ t('cert.provider') }}</label>
+      {% if provider %}
+        {# Edit: show the type as static text + a hidden field. #}
+        <input type="text" value="{{ provider.type }}{% if is_custom_existing %} ({{ t('dns.other_manual') }}){% endif %}" disabled>
+        <input type="hidden" name="type" value="{{ '__other__' if is_custom_existing else provider.type }}">
+      {% else %}
+        <select id="type" name="type"
+                data-search-placeholder="{{ t('common.search_placeholder') }}"
+                data-no-match-label="{{ t('common.no_match') }}"
+                onchange="updateCredentialFields(this.value)">
+          <option value="">{{ t('common.select') }}</option>
+          {% for p in provider_types %}
+            {% if p.code != '__other__' %}
+            <option value="{{ p.code }}"
+                    {% if preselect_type == p.code %}selected{% endif %}
+                    data-fields="{{ p.fields | tojson | e }}">
+              {{ p.name }}
+            </option>
+            {% endif %}
+          {% endfor %}
+          {# Always last: Other / Manual #}
+          {% set other = provider_types | selectattr('code', 'equalto', '__other__') | first %}
+          {% if other %}
+          <option value="__other__" data-fields="[]">{{ other.name }}</option>
+          {% endif %}
+        </select>
+      {% endif %}
+      <div class="field-hint">
+        {{ t('dns.type_hint_azure') }} <a href="/azure-dns/wizard" style="color:var(--primary)">{{ t('dns.type_hint_azure_link') }}</a>.
+        {{ t('dns.type_hint_other') }}
+        <a href="https://go-acme.github.io/lego/dns/" target="_blank" rel="noopener" style="color:var(--primary)">{{ t('dns.type_hint_lego_docs') }}</a>.
+      </div>
+    </div>
+
+    {# ── Custom (free-form) provider block ─────────────────────── #}
+    <div id="custom-block" {% if not is_custom_existing %}hidden{% endif %}>
+
+      <div class="field">
+        <label for="custom_type">{{ t('dns.custom.code') }}</label>
+        <input type="text" id="custom_type" name="custom_type"
+               value="{{ provider.type if is_custom_existing else '' }}"
+               placeholder="{{ t('dns.custom.code_placeholder') }}"
+               autocomplete="off" autocapitalize="none" spellcheck="false"
+               pattern="[a-z0-9_-]+"
+               {% if is_custom_existing %}readonly{% endif %}>
+        <div class="field-hint">
+          {{ t('dns.custom.code_hint') }} <code>--dns &lt;code&gt;</code>.
+          {{ t('dns.custom.see') }} <a href="https://go-acme.github.io/lego/dns/" target="_blank" rel="noopener" style="color:var(--primary)">{{ t('dns.custom.full_list') }}</a>
+          {{ t('dns.custom.code_hint_end') }}
+        </div>
+      </div>
+
+      <div class="field">
+        <label>{{ t('dns.custom.env_vars') }}</label>
+        <div class="field-hint" style="margin-bottom:0.4rem">
+          {{ t('dns.custom.env_hint') }} <code>BUNNY_API_KEY</code> = <code>{{ t('dns.custom.env_hint_value') }}</code>.
+        </div>
+        <div id="custom-rows"></div>
+        <button type="button" class="btn btn-sm btn-secondary" id="custom-add-row" style="margin-top:0.4rem">
+          + {{ t('dns.custom.add_var') }}
+        </button>
+      </div>
+    </div>
+
+    {# ── Schema-driven provider fields (cloudflare, route53, …) ─── #}
+    <div id="credential-fields"></div>
+
+    {% if provider and provider.credential_fields and not is_custom_existing %}
+      {# Edit mode for known providers — fields rendered server-side #}
+      {% for field in provider.credential_fields %}
+      <div class="field" id="field-{{ field.env }}">
+        <label for="{{ field.env }}">{{ field.label }}</label>
+        {% if field.kind == 'file' %}
+          {% if provider.account_domains %}
+          <div class="field-hint" style="margin-bottom:0.4rem">
+            {{ t('dns.file_uploaded_covers') }}
+            {% for d in provider.account_domains %}<code>{{ d }}</code>{% if not loop.last %}, {% endif %}{% endfor %}
+          </div>
+          {% endif %}
+          <input type="file" id="{{ field.env }}" name="{{ field.env }}"
+                 accept="{{ field.accept }}">
+          <div class="field-hint">
+            {% if provider.account_domains %}{{ t('dns.keep_saved_file') }}{% endif %}
+            {{ t('dns.or_path_on_volume') }}
+          </div>
+          <input type="text" name="{{ field.env }}_manual" class="mono-input"
+                 value="{{ field.value }}" placeholder="/data/acmedns.json"
+                 autocomplete="off" spellcheck="false">
+        {% else %}
+        <input type="{{ 'password' if field.secret else 'text' }}"
+               id="{{ field.env }}" name="{{ field.env }}"
+               class="{{ 'mono-input' if field.secret else '' }}"
+               value="{{ field.value if not field.secret else '' }}"
+               placeholder="{{ t('dns.unchanged') if field.secret and field.value else '' }}">
+        {% if field.secret and field.value %}
+        <div class="field-hint">{{ t('dns.keep_saved_value') }}</div>
+        {% endif %}
+        {% endif %}
+      </div>
+      {% endfor %}
+    {% endif %}
+
+    <div style="display:flex; gap:0.5rem; margin-top:1.5rem; padding-top:1.25rem; border-top:1px solid var(--border)">
+      <button type="submit" class="btn btn-primary">
+        {{ t('common.save_changes') if provider else t('dns.add_provider') }}
+      </button>
+      <a href="/dns-providers" class="btn btn-secondary">{{ t('common.cancel') }}</a>
+    </div>
+
+  </form>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const PROVIDERS = {{ provider_types | tojson }};
+const IS_EDIT = {{ 'true' if provider else 'false' }};
+const IS_CUSTOM_EXISTING = {{ 'true' if is_custom_existing else 'false' }};
+const EXISTING_CUSTOM_FIELDS = {{ (provider.credential_fields if is_custom_existing else []) | tojson }};
+// Strings for the markup this script builds, handed over from Jinja.
+const T = {
+  orPathOnVolume: {{ t('dns.or_path_on_volume') | tojson }},
+  unchangedKeep:  {{ t('dns.unchanged_keep') | tojson }},
+  value:          {{ t('dns.custom.value') | tojson }},
+  remove:         {{ t('common.remove') | tojson }},
+};
+
+// ── Schema-driven fields ────────────────────────────────────────
+function updateCredentialFields(code) {
+  const container = document.getElementById('credential-fields');
+  container.innerHTML = '';
+  const customBlock = document.getElementById('custom-block');
+
+  if (code === '__other__') {
+    customBlock.hidden = false;
+    if (!document.querySelector('.custom-row')) addCustomRow();
+    return;
+  }
+  customBlock.hidden = true;
+
+  const p = PROVIDERS.find(x => x.code === code);
+  if (!p || !p.fields || !p.fields.length) return;
+  p.fields.forEach(f => {
+    const div = document.createElement('div');
+    div.className = 'field';
+    if (f.kind === 'file') {
+      // A file field carries a second, text input for the manual path: the
+      // file part already owns the field's own name, and both routes to
+      // ACME_DNS_STORAGE_PATH must stay open (uploading is the second way
+      // to configure acme-dns, not the replacement of the first).
+      div.innerHTML = `
+        <label for="${f.env}">${escapeHtml(f.label)}</label>
+        <input type="file" id="${f.env}" name="${f.env}"
+               accept="${escapeHtml(f.accept || '')}">
+        <div class="field-hint">
+          ${T.orPathOnVolume}
+        </div>
+        <input type="text" name="${f.env}_manual" class="mono-input"
+               placeholder="/data/acmedns.json"
+               autocomplete="off" spellcheck="false">
+      `;
+    } else {
+      div.innerHTML = `
+        <label for="${f.env}">${escapeHtml(f.label)}</label>
+        <input type="${f.secret ? 'password' : 'text'}"
+               id="${f.env}" name="${f.env}"
+               class="${f.secret ? 'mono-input' : ''}"
+               autocomplete="off" ${f.required === false ? '' : 'required'}>
+      `;
+    }
+    container.appendChild(div);
+  });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                  .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// ── Custom (free-form) rows ──────────────────────────────────────
+let nextCustomIdx = 0;
+
+function addCustomRow(env = '', isSet = false) {
+  const idx = nextCustomIdx++;
+  const wrap = document.createElement('div');
+  wrap.className = 'custom-row';
+  wrap.dataset.idx = idx;
+  wrap.style.cssText = 'display:flex; gap:0.4rem; margin-bottom:0.4rem; align-items:center';
+  wrap.innerHTML = `
+    <input type="text" name="custom_env_${idx}" value="${escapeHtml(env)}"
+           placeholder="VAR_NAME"
+           style="flex:1; font-family:var(--font-mono); font-size:0.85rem; text-transform:uppercase"
+           autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <input type="password" name="custom_value_${idx}"
+           placeholder="${isSet ? T.unchangedKeep : T.value}"
+           class="mono-input" style="flex:1.5"
+           autocomplete="off">
+    <button type="button" class="btn btn-sm btn-secondary custom-row-rm"
+            title="${T.remove}" style="flex-shrink:0">×</button>
+  `;
+  wrap.querySelector('.custom-row-rm').addEventListener('click', () => {
+    wrap.remove();
+    if (!document.querySelector('.custom-row')) addCustomRow();
+  });
+  document.getElementById('custom-rows').appendChild(wrap);
+}
+
+document.getElementById('custom-add-row').addEventListener('click', () => addCustomRow());
+
+// ── Init ─────────────────────────────────────────────────────────
+(function () {
+  if (IS_CUSTOM_EXISTING) {
+    if (EXISTING_CUSTOM_FIELDS.length === 0) addCustomRow();
+    EXISTING_CUSTOM_FIELDS.forEach(f => addCustomRow(f.env, f.is_set));
+    return;
+  }
+  if (IS_EDIT) return;
+  const sel = document.getElementById('type');
+  if (sel && sel.value) updateCredentialFields(sel.value);
+})();
+</script>
+{% endblock %}

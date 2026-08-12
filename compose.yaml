@@ -1,0 +1,26 @@
+name: acme-deployer
+
+services:
+  web:
+    build: .
+    ports:
+      - "48210:48210"
+    volumes:
+      - ./data:/data
+    env_file:
+      - .env
+    environment:
+      - DATA_DIR=/data
+      - TZ=${TZ:-Europe/Rome}
+    restart: unless-stopped
+    user: "1000:1000"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:48210/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
