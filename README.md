@@ -72,12 +72,18 @@ cd acme-deployer
 
 cp .env.sample .env
 # Generate the two required keys and paste them into .env:
-python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"   # → ACME_SECRET_KEY
-python3 -c "import secrets; print(secrets.token_urlsafe(48))"                                # → SESSION_SECRET_KEY
-# For production also set TRUSTED_HOSTS=<your.host> and SESSION_COOKIE_SECURE=true.
+openssl rand -base64 32 | tr '+/' '-_'   # → ACME_SECRET_KEY
+openssl rand -base64 48 | tr '+/' '-_'   # → SESSION_SECRET_KEY
+# Add the address you open the app at to TRUSTED_HOSTS, keeping localhost.
 
 docker compose up -d --build
 ```
+
+`TRUSTED_HOSTS` lists the names or addresses typed in the browser, without the
+port — `localhost,192.168.1.20,acme.example.com`. Keep `localhost`: the
+container healthcheck calls it. Opening the app over plain `http://` rather
+than through an HTTPS proxy? Set `SESSION_COOKIE_SECURE=false` as well, or the
+browser drops the session cookie and every login fails.
 
 The first start prints a one-time **setup token** in the container logs:
 
@@ -94,14 +100,16 @@ you already run — it expects to be reached over HTTPS in production, and
 
 ## Configuration
 
-`.env.sample` documents every variable inline. The ones that matter:
+`.env.sample` documents every variable. Keep comments on lines of their own:
+on `KEY=   # note`, Docker Compose passes the comment as the value. The
+variables that matter:
 
 | Variable | Required | Notes |
 |---|---|---|
 | `ACME_SECRET_KEY` | yes | Fernet key. Encrypts the secrets stored in `config.yaml` |
 | `SESSION_SECRET_KEY` | yes | Signs session cookies. Known defaults are refused at startup |
-| `TRUSTED_HOSTS` | in production | Comma-separated allowlist of `Host:` headers. `*` for local dev |
-| `SESSION_COOKIE_SECURE` | no | `true` in production, `false` only for local HTTP |
+| `TRUSTED_HOSTS` | yes | Comma-separated allowlist of `Host:` headers. Keep `localhost` for the healthcheck; `*` for local testing |
+| `SESSION_COOKIE_SECURE` | no | `true` (default) behind HTTPS, `false` when opened over plain HTTP |
 | `MS365_TENANT_ID` | for M365 features | Pins the tenant for OAuth, Graph and Azure ARM |
 | `MS365_BOOTSTRAP_CLIENT_ID` | for M365 features | Your own Entra ID app registration. No default — see below |
 | `APP_BASE_URL` | for OAuth | Public HTTPS URL, used as the redirect URI |

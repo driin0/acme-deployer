@@ -12,8 +12,20 @@ here because the behaviour they describe is still the behaviour you get.
 
 ## [Unreleased]
 
+### Changed
+
+- **`.env.sample` keeps its comments on lines of their own** and ships
+  `TRUSTED_HOSTS=localhost`. The keys are generated with `openssl`, which a NAS
+  has; its Python usually lacks the `cryptography` module.
+
 ### Fixed
 
+- **An empty or invalid `TRUSTED_HOSTS` answered every request with a 500.**
+  Starlette checks the patterns only when it builds the middleware stack, on
+  the first request — so the app started, failed its own startup with the same
+  error, and returned 500 even on `/health`. The entries are now checked at
+  startup and a bad one is named; a warning follows when `localhost`, which the
+  healthcheck calls, is missing.
 - **The image did not build on hosts using the legacy Docker builder.** The
   Dockerfile chose the lego binary from `TARGETARCH`, which only BuildKit
   injects; under the legacy builder — still what some hosts run, Synology
@@ -23,6 +35,24 @@ here because the behaviour they describe is still the behaviour you get.
   and which, under `--platform` emulation, reports the target rather than the
   build host. Verified under both builders on amd64 and arm64, and with
   BuildKit on arm/v7, arm/v5 and 386.
+
+### Security
+
+- **A `SESSION_SECRET_KEY` left empty started the app with a public signing
+  key.** On a line such as `SESSION_SECRET_KEY=   # comment` — every empty line
+  of the 0.2.0 `.env.sample` — Docker Compose passes the comment as the value,
+  and the startup check, which refused only empty and known-default secrets,
+  accepted it. The comment is public text, so session cookies could be forged.
+  The app now refuses to start when `SESSION_SECRET_KEY`, `ACME_SECRET_KEY` or
+  `TRUSTED_HOSTS` holds a comment; `MS365_TENANT_ID`,
+  `MS365_BOOTSTRAP_CLIENT_ID` and `APP_BASE_URL` are treated as unset, with a
+  warning, so an install without Microsoft 365 keeps starting.
+
+### Upgrading from 0.2.0
+
+- If your `.env` came from the 0.2.0 sample, check that `SESSION_SECRET_KEY`
+  holds a real value. If the app now refuses to start, its log names the line
+  to fix.
 
 ## [0.2.0] — 2026-08-12
 

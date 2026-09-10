@@ -16,6 +16,35 @@ from app.state import create_tables
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
+logger = logging.getLogger(__name__)
+
+# A .env line such as `KEY=    # comment` reaches us as "# comment": Docker
+# Compose only strips a comment that follows a value. Nothing legitimate in
+# these variables starts with '#'.
+_REQUIRED_VARS = ("SESSION_SECRET_KEY", "ACME_SECRET_KEY", "TRUSTED_HOSTS")
+_OPTIONAL_VARS = ("MS365_TENANT_ID", "MS365_BOOTSTRAP_CLIENT_ID", "APP_BASE_URL")
+
+
+def _is_comment(name: str) -> bool:
+    return os.environ.get(name, "").lstrip().startswith("#")
+
+
+def _check_env_comments() -> None:
+    required = [name for name in _REQUIRED_VARS if _is_comment(name)]
+    if required:
+        raise RuntimeError(
+            f"{', '.join(required)}: the value is a comment, not a setting — a .env line "
+            "with nothing before the '#' passes the comment itself. Set a real value, "
+            "and keep comments on lines of their own."
+        )
+    for name in _OPTIONAL_VARS:
+        if _is_comment(name):
+            logger.warning(
+                "%s holds a comment instead of a value; treating it as unset. "
+                "Remove the comment from that line of .env.", name,
+            )
+            os.environ[name] = ""
+
 
 _REJECTED_SESSION_SECRETS = {
     "",
@@ -41,7 +70,27 @@ def _get_session_secret() -> str:
 
 def _get_trusted_hosts() -> list[str]:
     raw = os.environ.get("TRUSTED_HOSTS", "localhost,127.0.0.1").strip()
-    return [h.strip() for h in raw.split(",") if h.strip()]
+    hosts = [h.strip() for h in raw.split(",") if h.strip()]
+    if not hosts:
+        raise RuntimeError(
+            "TRUSTED_HOSTS is empty, so every request would be rejected. List the "
+            "names or addresses the app is opened at, e.g. localhost,192.168.1.20"
+        )
+    for host in hosts:
+        # Starlette's own rule. It enforces it only when the middleware stack is
+        # built, on the first request, so a bad entry would start fine and then
+        # fail every request.
+        if "*" in host[1:] or (host.startswith("*") and host != "*" and not host.startswith("*.")):
+            raise RuntimeError(
+                f"TRUSTED_HOSTS entry {host!r} is not a valid host pattern. Use exact "
+                "names or addresses, '*.example.com' for subdomains, or '*' for any host."
+            )
+    if "*" not in hosts and "localhost" not in hosts:
+        logger.warning(
+            "TRUSTED_HOSTS does not include localhost: the container healthcheck "
+            "calls http://localhost:48210/health and will be rejected."
+        )
+    return hosts
 
 
 def _session_cookie_secure() -> bool:
@@ -73,6 +122,8 @@ async def lifespan(app: FastAPI):
     yield
     stop_scheduler()
 
+
+_check_env_comments()
 
 app = FastAPI(title="acme-deployer", lifespan=lifespan)
 
