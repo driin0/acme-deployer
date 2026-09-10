@@ -10,7 +10,12 @@ here because the behaviour they describe is still the behaviour you get.
 
 ---
 
-## [Unreleased]
+## [0.2.1] — 2026-09-10
+
+Everything below came out of a first install on a Synology NAS, and was
+verified end to end the same way: an amd64 host, the legacy builder,
+`docker compose` as the README says, a data folder owned by another uid, the
+app opened over plain HTTP.
 
 ### Changed
 
@@ -180,7 +185,7 @@ First public release, under AGPL-3.0.
   files under `data/lego/`; if names changed, force a renewal afterwards.
 - Changing the SharePoint `library` does not migrate the backups already there.
 
-[Unreleased]: https://github.com/driin0/acme-deployer/compare/v0.2.0...HEAD
+[0.2.1]: https://github.com/driin0/acme-deployer/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/driin0/acme-deployer/releases/tag/v0.2.0
 
 ## [0.1.2] — 2026-05-06

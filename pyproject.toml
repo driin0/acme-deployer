@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "acme-deployer"
-version = "0.2.0"
+version = "0.2.1"
 description = "Renew Let's Encrypt certificates over DNS-01 and deploy them to Synology DSM and FortiGate"
 readme = "README.md"
 license = "AGPL-3.0-or-later"
