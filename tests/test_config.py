@@ -204,7 +204,7 @@ def test_unwritable_data_dir_names_the_owner_and_the_fix(monkeypatch, tmp_path):
     message = str(exc.value)
     owner = data.stat()
     assert str(data) in message
-    assert f"PUID={owner.st_uid}" in message and f"PGID={owner.st_gid}" in message
+    assert f"ACME_DEPLOYER_UID={owner.st_uid}" in message and f"ACME_DEPLOYER_GID={owner.st_gid}" in message
 
 
 def test_writable_data_dir_passes_and_leaves_nothing_behind(monkeypatch, tmp_path):
@@ -215,7 +215,7 @@ def test_writable_data_dir_passes_and_leaves_nothing_behind(monkeypatch, tmp_pat
 
 
 @needs_non_root
-def test_root_owned_data_dir_is_not_answered_with_puid_0(monkeypatch):
+def test_root_owned_data_dir_is_not_answered_with_uid_0(monkeypatch):
     # Docker creates a missing bind-mount source as root, and a clone made as
     # root is root's: the fix is ownership, never running the container as root.
     from app.config import ensure_data_dir_writable
@@ -223,5 +223,5 @@ def test_root_owned_data_dir_is_not_answered_with_puid_0(monkeypatch):
     with pytest.raises(RuntimeError) as exc:
         ensure_data_dir_writable()
     message = str(exc.value)
-    assert "PUID=0" not in message
+    assert "ACME_DEPLOYER_UID=0" not in message
     assert f"chown -R {os.getuid()}:{os.getgid()}" in message

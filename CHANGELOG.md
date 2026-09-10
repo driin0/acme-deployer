@@ -10,6 +10,18 @@ here because the behaviour they describe is still the behaviour you get.
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- **The container user came from `PUID`/`PGID`, names deploy tools export for
+  themselves.** Docker Compose interpolates `${…}` in `compose.yaml` from the
+  environment of whatever runs it before reading `.env`, so a deploy tool
+  exporting `PUID=1001` ran the container as uid 1001. It could not write its
+  data folder, and the app refused to start in a restart loop. The variables
+  are now `ACME_DEPLOYER_UID` and `ACME_DEPLOYER_GID`; if you set `PUID`/`PGID`
+  after 0.2.1, rename them in `.env`.
+
 ## [0.2.1] — 2026-09-10
 
 Everything below came out of a first install on a Synology NAS, and was
@@ -185,6 +197,7 @@ First public release, under AGPL-3.0.
   files under `data/lego/`; if names changed, force a renewal afterwards.
 - Changing the SharePoint `library` does not migrate the backups already there.
 
+[Unreleased]: https://github.com/driin0/acme-deployer/compare/v0.2.1...HEAD
 [0.2.1]: https://github.com/driin0/acme-deployer/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/driin0/acme-deployer/releases/tag/v0.2.0
 

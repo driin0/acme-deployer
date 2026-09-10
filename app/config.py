@@ -47,8 +47,8 @@ def ensure_data_dir_writable() -> None:
             raise RuntimeError(f"{problem}; it belongs to root. Run {chown}.") from None
         raise RuntimeError(
             f"{problem}; it belongs to uid {owner.st_uid} gid {owner.st_gid}. Set "
-            f"PUID={owner.st_uid} and PGID={owner.st_gid} in .env and recreate the "
-            f"container, or run {chown}."
+            f"ACME_DEPLOYER_UID={owner.st_uid} and ACME_DEPLOYER_GID={owner.st_gid} in "
+            f".env and recreate the container, or run {chown}."
         ) from None
 
 

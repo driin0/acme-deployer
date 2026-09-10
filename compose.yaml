@@ -13,7 +13,9 @@ services:
       - DATA_DIR=/data
       - TZ=${TZ:-Europe/Rome}
     restart: unless-stopped
-    user: "${PUID:-1000}:${PGID:-1000}"
+    # Not PUID/PGID: Compose reads ${…} from the shell before .env, and deploy
+    # tools export those names for themselves.
+    user: "${ACME_DEPLOYER_UID:-1000}:${ACME_DEPLOYER_GID:-1000}"
     cap_drop:
       - ALL
     security_opt:

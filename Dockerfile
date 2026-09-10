@@ -23,8 +23,8 @@ RUN set -eu; \
       | tar -xz -C /usr/local/bin lego \
     && chmod +x /usr/local/bin/lego
 
-# Non-root runtime user. compose.yaml runs the container as PUID:PGID, which
-# defaults to this uid; whichever it is must be able to write /data.
+# Non-root runtime user. compose.yaml runs the container as ACME_DEPLOYER_UID
+# and _GID, which default to this uid; whichever it is must be able to write /data.
 RUN groupadd -r -g 1000 app && \
     useradd -r -u 1000 -g app -d /app -s /sbin/nologin app
 
