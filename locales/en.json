@@ -115,6 +115,8 @@
   "login.card_title": "Welcome back",
   "login.card_subtitle": "Enter your credentials to access the console.",
   "login.error": "Invalid credentials. Try again.",
+  "csrf.expired": "Your session expired or was replaced in another tab — please try again.",
+  "csrf.cookie": "The browser did not send the session cookie. Opening the app over plain http://? Set SESSION_COOKIE_SECURE=false, or use HTTPS.",
   "login.has_2fa": "I have a 2FA code",
   "login.totp_full": "Authenticator code (6 digits)",
   "login.or": "or",

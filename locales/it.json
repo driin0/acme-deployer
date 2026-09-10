@@ -115,6 +115,8 @@
   "login.card_title": "Bentornato",
   "login.card_subtitle": "Inserisci le credenziali per accedere alla console.",
   "login.error": "Credenziali non valide. Riprova.",
+  "csrf.expired": "La sessione è scaduta o è stata sostituita in un'altra scheda: riprova.",
+  "csrf.cookie": "Il browser non ha inviato il cookie di sessione. Se apri l'app in http://, imposta SESSION_COOKIE_SECURE=false, oppure usa HTTPS.",
   "login.has_2fa": "Ho un codice 2FA",
   "login.totp_full": "Codice autenticatore (6 cifre)",
   "login.or": "oppure",

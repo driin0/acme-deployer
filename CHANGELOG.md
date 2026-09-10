@@ -14,6 +14,10 @@ here because the behaviour they describe is still the behaviour you get.
 
 ### Changed
 
+- **The session cookie is called `acme_deployer_session`**, no longer
+  Starlette's default `session`. Cookies are scoped by host, not by port, so on
+  a NAS any other app at the same address using that name — Flask's default as
+  well — overwrote it, and the next form failed its CSRF check.
 - **The container user is configurable**: `PUID` and `PGID` in `.env`, default
   `1000` as before. The host `./data` folder must be writable by them; on a NAS
   it usually belongs to your own account, and setting its owner here replaces
@@ -36,6 +40,11 @@ here because the behaviour they describe is still the behaviour you get.
   owns it, the `chown` to run instead. The `Dockerfile`
   comment claiming uid 1000 matches the typical Synology admin was wrong and is
   gone.
+- **A form that failed its CSRF check showed raw JSON.** A browser is sent back
+  to the form with an explanation, keeping the form's own query such as the
+  setup token. When no session cookie arrived at all while
+  `SESSION_COOKIE_SECURE=true`, the explanation is the usual cause: the app is
+  opened over plain `http://`. HTMX and API callers still get the JSON 403.
 - **The image did not build on hosts using the legacy Docker builder.** The
   Dockerfile chose the lego binary from `TARGETARCH`, which only BuildKit
   injects; under the legacy builder — still what some hosts run, Synology
@@ -63,6 +72,7 @@ here because the behaviour they describe is still the behaviour you get.
 - If your `.env` came from the 0.2.0 sample, check that `SESSION_SECRET_KEY`
   holds a real value. If the app now refuses to start, its log names the line
   to fix.
+- Everyone is signed out once, as the session cookie changes name.
 - A `.env` without `PUID`/`PGID` keeps running as `1000:1000`.
 
 ## [0.2.0] — 2026-08-12

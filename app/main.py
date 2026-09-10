@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from app.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
-from app.csrf import CSRFMiddleware
+from app.csrf import CSRFMiddleware, SESSION_COOKIE, session_cookie_secure
 from app.state import create_tables
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -93,10 +93,6 @@ def _get_trusted_hosts() -> list[str]:
     return hosts
 
 
-def _session_cookie_secure() -> bool:
-    return os.environ.get("SESSION_COOKIE_SECURE", "true").lower() != "false"
-
-
 async def _startup_renewal() -> None:
     import asyncio
     await asyncio.sleep(2)  # let uvicorn finish binding before hitting the DB
@@ -162,7 +158,8 @@ app.add_middleware(CSRFMiddleware)
 app.add_middleware(
     SessionMiddleware,
     secret_key=_get_session_secret(),
-    https_only=_session_cookie_secure(),
+    session_cookie=SESSION_COOKIE,
+    https_only=session_cookie_secure(),
     same_site="strict",
 )
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=_get_trusted_hosts())

@@ -1,0 +1,9 @@
+{# Set by CSRFMiddleware when it sends a failed form back here. Only known
+   causes are rendered; the parameter itself is never echoed. #}
+{% set csrf_cause = request.query_params.get('csrf') %}
+{% if csrf_cause in ('expired', 'cookie') %}
+<div class="auth-error" role="alert">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+  <span>{{ t('csrf.' ~ csrf_cause) }}</span>
+</div>
+{% endif %}
