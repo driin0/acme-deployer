@@ -10,6 +10,20 @@ here because the behaviour they describe is still the behaviour you get.
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- **The image did not build on hosts using the legacy Docker builder.** The
+  Dockerfile chose the lego binary from `TARGETARCH`, which only BuildKit
+  injects; under the legacy builder — still what some hosts run, Synology
+  among them — the variable was unset and the build stopped with
+  *"TARGETARCH: parameter not set"*. The architecture now comes from
+  `dpkg --print-architecture` inside the image, which every builder provides
+  and which, under `--platform` emulation, reports the target rather than the
+  build host. Verified under both builders on amd64 and arm64, and with
+  BuildKit on arm/v7, arm/v5 and 386.
+
 ## [0.2.0] — 2026-08-12
 
 First public release, under AGPL-3.0.
@@ -115,6 +129,7 @@ First public release, under AGPL-3.0.
   files under `data/lego/`; if names changed, force a renewal afterwards.
 - Changing the SharePoint `library` does not migrate the backups already there.
 
+[Unreleased]: https://github.com/driin0/acme-deployer/compare/v0.2.0...HEAD
 [0.2.0]: https://github.com/driin0/acme-deployer/releases/tag/v0.2.0
 
 ## [0.1.2] — 2026-05-06

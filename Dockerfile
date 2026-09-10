@@ -1,26 +1,23 @@
 FROM python:3.12-slim
 
 ARG LEGO_VERSION=5.3.1
-# Auto-injected by BuildKit. Single-platform builds get the host platform;
-# multi-platform builds (--platform) get the target platform. Declared
-# without defaults so a missing value is a build failure, not a silent
-# wrong-arch download.
-ARG TARGETARCH
-ARG TARGETVARIANT
 
 RUN apt-get update && apt-get install -y --no-install-recommends curl openssl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-# Map Docker arch/variant tuples to lego release filenames.
+# Pick the lego build matching this image's own userland, as dpkg reports it.
+# Not BuildKit's TARGETARCH: the legacy builder, still what some hosts use
+# (Synology among them), never sets it, and the build died on an unset
+# variable. Under emulation (--platform) dpkg answers for the target platform.
 RUN set -eu; \
-    case "${TARGETARCH}_${TARGETVARIANT:-}" in \
-      amd64_)  LEGO_ARCH=amd64 ;; \
-      arm64_)  LEGO_ARCH=arm64 ;; \
-      arm_v7)  LEGO_ARCH=armv7 ;; \
-      arm_v6)  LEGO_ARCH=armv6 ;; \
-      arm_)    LEGO_ARCH=armv7 ;; \
-      386_)    LEGO_ARCH=386 ;; \
-      *) echo "Unsupported TARGETARCH=${TARGETARCH} TARGETVARIANT=${TARGETVARIANT:-}" >&2; exit 1 ;; \
+    DEB_ARCH="$(dpkg --print-architecture)"; \
+    case "${DEB_ARCH}" in \
+      amd64) LEGO_ARCH=amd64 ;; \
+      arm64) LEGO_ARCH=arm64 ;; \
+      armhf) LEGO_ARCH=armv7 ;; \
+      armel) LEGO_ARCH=armv5 ;; \
+      i386)  LEGO_ARCH=386 ;; \
+      *) echo "Unsupported architecture: ${DEB_ARCH}" >&2; exit 1 ;; \
     esac; \
     curl -fsSL "https://github.com/go-acme/lego/releases/download/v${LEGO_VERSION}/lego_v${LEGO_VERSION}_linux_${LEGO_ARCH}.tar.gz" \
       | tar -xz -C /usr/local/bin lego \
