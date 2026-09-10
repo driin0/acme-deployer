@@ -13,7 +13,7 @@ services:
       - DATA_DIR=/data
       - TZ=${TZ:-Europe/Rome}
     restart: unless-stopped
-    user: "1000:1000"
+    user: "${PUID:-1000}:${PGID:-1000}"
     cap_drop:
       - ALL
     security_opt:

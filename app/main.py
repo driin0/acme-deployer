@@ -107,6 +107,8 @@ async def _startup_renewal() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     import asyncio
+    from app.config import ensure_data_dir_writable
+    ensure_data_dir_writable()
     create_tables()
     from app.auth import print_setup_token_if_needed
     print_setup_token_if_needed()

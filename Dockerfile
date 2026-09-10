@@ -23,8 +23,8 @@ RUN set -eu; \
       | tar -xz -C /usr/local/bin lego \
     && chmod +x /usr/local/bin/lego
 
-# Non-root runtime user. uid 1000 matches typical Synology admin uid so
-# bind-mounted /data permissions line up.
+# Non-root runtime user. compose.yaml runs the container as PUID:PGID, which
+# defaults to this uid; whichever it is must be able to write /data.
 RUN groupadd -r -g 1000 app && \
     useradd -r -u 1000 -g app -d /app -s /sbin/nologin app
 

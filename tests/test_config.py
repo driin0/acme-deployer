@@ -1,3 +1,5 @@
+import os
+
 import pytest
 from app.config import encrypt_value, decrypt_value, is_encrypted, load_config, save_config, AppConfig
 
@@ -178,3 +180,48 @@ def test_the_account_file_round_trips_through_the_model():
     cred = DnsProviderCredential(id="ab12cd34", name="x", type="acmedns",
                                  credentials={}, account_file="ENC:whatever")
     assert cred.model_dump()["account_file"] == "ENC:whatever"
+
+
+needs_non_root = pytest.mark.skipif(
+    os.geteuid() == 0, reason="root writes regardless of permissions"
+)
+
+
+@needs_non_root
+def test_unwritable_data_dir_names_the_owner_and_the_fix(monkeypatch, tmp_path):
+    # On a NAS the bind-mounted folder belongs to a DSM user, not the container
+    # uid; SQLite then said only "unable to open database file".
+    from app.config import ensure_data_dir_writable
+    data = tmp_path / "data"
+    data.mkdir()
+    data.chmod(0o555)
+    monkeypatch.setenv("DATA_DIR", str(data))
+    try:
+        with pytest.raises(RuntimeError) as exc:
+            ensure_data_dir_writable()
+    finally:
+        data.chmod(0o755)
+    message = str(exc.value)
+    owner = data.stat()
+    assert str(data) in message
+    assert f"PUID={owner.st_uid}" in message and f"PGID={owner.st_gid}" in message
+
+
+def test_writable_data_dir_passes_and_leaves_nothing_behind(monkeypatch, tmp_path):
+    from app.config import ensure_data_dir_writable
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    ensure_data_dir_writable()
+    assert list(tmp_path.iterdir()) == []
+
+
+@needs_non_root
+def test_root_owned_data_dir_is_not_answered_with_puid_0(monkeypatch):
+    # Docker creates a missing bind-mount source as root, and a clone made as
+    # root is root's: the fix is ownership, never running the container as root.
+    from app.config import ensure_data_dir_writable
+    monkeypatch.setenv("DATA_DIR", "/etc")
+    with pytest.raises(RuntimeError) as exc:
+        ensure_data_dir_writable()
+    message = str(exc.value)
+    assert "PUID=0" not in message
+    assert f"chown -R {os.getuid()}:{os.getgid()}" in message

@@ -1,4 +1,5 @@
 import os
+import tempfile
 from pathlib import Path
 from typing import Literal
 from cryptography.fernet import Fernet
@@ -23,6 +24,32 @@ def _get_lego_path() -> Path:
 
 def get_db_path() -> Path:
     return _get_db_path()
+
+
+def ensure_data_dir_writable() -> None:
+    """Fail naming the owner and the fix, not with SQLite's "unable to open
+    database file", when the mounted directory belongs to another user — the
+    usual state of a folder created on a NAS."""
+    data_dir = _get_data_dir()
+    try:
+        data_dir.mkdir(parents=True, exist_ok=True)
+        # Create a file rather than trust os.access: NAS shares carry ACLs.
+        with tempfile.NamedTemporaryFile(dir=data_dir):
+            pass
+    except PermissionError:
+        uid, gid = os.getuid(), os.getgid()
+        owner = data_dir.stat()
+        problem = f"{data_dir} is not writable by uid {uid} gid {gid}"
+        chown = f"chown -R {uid}:{gid} on the host directory mounted there"
+        if owner.st_uid == 0:
+            # Docker creates a missing bind-mount source as root. Running the
+            # container as root is not the fix.
+            raise RuntimeError(f"{problem}; it belongs to root. Run {chown}.") from None
+        raise RuntimeError(
+            f"{problem}; it belongs to uid {owner.st_uid} gid {owner.st_gid}. Set "
+            f"PUID={owner.st_uid} and PGID={owner.st_gid} in .env and recreate the "
+            f"container, or run {chown}."
+        ) from None
 
 
 def get_lego_path() -> Path:

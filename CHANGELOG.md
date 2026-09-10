@@ -14,6 +14,10 @@ here because the behaviour they describe is still the behaviour you get.
 
 ### Changed
 
+- **The container user is configurable**: `PUID` and `PGID` in `.env`, default
+  `1000` as before. The host `./data` folder must be writable by them; on a NAS
+  it usually belongs to your own account, and setting its owner here replaces
+  changing ownership or editing `compose.yaml`.
 - **`.env.sample` keeps its comments on lines of their own** and ships
   `TRUSTED_HOSTS=localhost`. The keys are generated with `openssl`, which a NAS
   has; its Python usually lacks the `cryptography` module.
@@ -26,6 +30,12 @@ here because the behaviour they describe is still the behaviour you get.
   error, and returned 500 even on `/health`. The entries are now checked at
   startup and a bad one is named; a warning follows when `localhost`, which the
   healthcheck calls, is missing.
+- **A data directory the container could not write failed with SQLite's
+  "unable to open database file"**, in a restart loop. The app now stops
+  naming the directory's owner and the `PUID`/`PGID` to set — or, when root
+  owns it, the `chown` to run instead. The `Dockerfile`
+  comment claiming uid 1000 matches the typical Synology admin was wrong and is
+  gone.
 - **The image did not build on hosts using the legacy Docker builder.** The
   Dockerfile chose the lego binary from `TARGETARCH`, which only BuildKit
   injects; under the legacy builder — still what some hosts run, Synology
@@ -53,6 +63,7 @@ here because the behaviour they describe is still the behaviour you get.
 - If your `.env` came from the 0.2.0 sample, check that `SESSION_SECRET_KEY`
   holds a real value. If the app now refuses to start, its log names the line
   to fix.
+- A `.env` without `PUID`/`PGID` keeps running as `1000:1000`.
 
 ## [0.2.0] — 2026-08-12
 

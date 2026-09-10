@@ -85,6 +85,11 @@ container healthcheck calls it. Opening the app over plain `http://` rather
 than through an HTTPS proxy? Set `SESSION_COOKIE_SECURE=false` as well, or the
 browser drops the session cookie and every login fails.
 
+The container runs as uid and gid 1000, and must be able to write `./data`. On
+a NAS that folder usually belongs to your own account instead: set `PUID` and
+`PGID` in `.env` to its owner (`ls -ln` shows the numbers). The app refuses to
+start otherwise, and says which values to use.
+
 The first start prints a one-time **setup token** in the container logs:
 
 ```sh
@@ -110,6 +115,7 @@ variables that matter:
 | `SESSION_SECRET_KEY` | yes | Signs session cookies. Known defaults are refused at startup |
 | `TRUSTED_HOSTS` | yes | Comma-separated allowlist of `Host:` headers. Keep `localhost` for the healthcheck; `*` for local testing |
 | `SESSION_COOKIE_SECURE` | no | `true` (default) behind HTTPS, `false` when opened over plain HTTP |
+| `PUID` / `PGID` | no | User and group the container runs as, default `1000`. Must be able to write `./data` |
 | `MS365_TENANT_ID` | for M365 features | Pins the tenant for OAuth, Graph and Azure ARM |
 | `MS365_BOOTSTRAP_CLIENT_ID` | for M365 features | Your own Entra ID app registration. No default — see below |
 | `APP_BASE_URL` | for OAuth | Public HTTPS URL, used as the redirect URI |
