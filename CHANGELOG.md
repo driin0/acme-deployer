@@ -10,7 +10,7 @@ here because the behaviour they describe is still the behaviour you get.
 
 ---
 
-## [Unreleased]
+## [0.2.3] — 2026-12-30
 
 ### Security
 
@@ -225,6 +225,7 @@ First public release, under AGPL-3.0.
   files under `data/lego/`; if names changed, force a renewal afterwards.
 - Changing the SharePoint `library` does not migrate the backups already there.
 
+[0.2.3]: https://github.com/driin0/acme-deployer/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/driin0/acme-deployer/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/driin0/acme-deployer/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/driin0/acme-deployer/releases/tag/v0.2.0
