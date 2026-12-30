@@ -12,6 +12,18 @@ here because the behaviour they describe is still the behaviour you get.
 
 ## [Unreleased]
 
+### Security
+
+- **Synology passwords were written to the log in clear.** Every DSM login sent
+  the password, the trusted-device token and, when adding a NAS, the OTP code
+  in the query string, and httpx logs request URLs at the default level. They
+  now travel in the request body, and URLs are no longer logged. **After
+  upgrading, change the password of the DSM account the app uses, revoke its
+  trusted devices, and delete old container logs**, including any copy kept by
+  a log collector, a reverse proxy or a backup.
+- Webhook URLs, which usually contain a secret, no longer reach the log either,
+  whether the call succeeds or fails.
+
 ### Fixed
 
 - **A FortiGate whose certificate had expired could not receive the new one.**

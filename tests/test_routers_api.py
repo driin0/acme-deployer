@@ -77,7 +77,7 @@ def _seed_cert_and_config(primary_domain: str = "example.com") -> None:
 def test_deploy_creates_run_with_steps(authed_client, tmp_data_dir):
     _seed_cert_and_config()
 
-    respx.get("https://nas.example.com:5001/webapi/auth.cgi").mock(
+    respx.post("https://nas.example.com:5001/webapi/auth.cgi").mock(
         return_value=httpx.Response(200, json={
             "success": True, "data": {"sid": "s", "device_id": "d"},
         })

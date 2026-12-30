@@ -7,6 +7,10 @@ logging.basicConfig(
     level=os.environ.get("LOG_LEVEL", "INFO").upper(),
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
+# httpx logs every request URL at INFO, and some URLs are secrets: a webhook
+# address, a DSM session id. Set here so LOG_LEVEL=DEBUG does not bring it back.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 from fastapi.staticfiles import StaticFiles
 from app.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware

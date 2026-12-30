@@ -69,6 +69,7 @@ class SynologyDeployer(DeployTarget):
         await self._logout(session["sid"])
 
     async def _login(self) -> dict:
+        # POST body, never the query string: URLs end up in logs.
         params = {
             "api": "SYNO.API.Auth", "version": 6, "method": "login",
             "format": "sid", "account": self.nas.username,
@@ -78,7 +79,7 @@ class SynologyDeployer(DeployTarget):
             params["device_id"] = decrypt_value(self.nas.device_id)
             params["device_name"] = "acme-deployer"
         async with synology_client(self.nas.id, self.nas.host, self.nas.port, timeout=30) as client:
-            resp = await client.get(f"{self.base_url}/auth.cgi", params=params)
+            resp = await client.post(f"{self.base_url}/auth.cgi", data=params)
             data = resp.json()
         if not data.get("success"):
             raise Exception(f"Synology login failed: code={data.get('error', {}).get('code')} response={data}")
@@ -214,7 +215,7 @@ class SynologyDeployer(DeployTarget):
             tok_params["device_id"] = decrypt_value(self.nas.device_id)
             tok_params["device_name"] = "acme-deployer"
         async with synology_client(self.nas.id, self.nas.host, self.nas.port, timeout=30) as client:
-            tok_resp = await client.get(f"{self.base_url}/auth.cgi", params=tok_params)
+            tok_resp = await client.post(f"{self.base_url}/auth.cgi", data=tok_params)
             tok_data = tok_resp.json()
         if not tok_data.get("success"):
             logger.warning("SynoToken login failed; service assignment skipped: %s", tok_data)
@@ -307,9 +308,9 @@ class SynologyDeployer(DeployTarget):
 
     async def _logout(self, sid: str) -> None:
         async with synology_client(self.nas.id, self.nas.host, self.nas.port, timeout=10) as client:
-            await client.get(
+            await client.post(
                 f"{self.base_url}/auth.cgi",
-                params={"api": "SYNO.API.Auth", "version": 6, "method": "logout", "_sid": sid}
+                data={"api": "SYNO.API.Auth", "version": 6, "method": "logout", "_sid": sid}
             )
 
     def _get_saved_cert_id(self) -> str:

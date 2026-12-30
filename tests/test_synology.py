@@ -17,7 +17,7 @@ def syno_cfg():
 @respx.mock
 @pytest.mark.asyncio
 async def test_login_returns_session(syno_cfg, tmp_data_dir):
-    respx.get("https://nas.example.com:5001/webapi/auth.cgi").mock(
+    respx.post("https://nas.example.com:5001/webapi/auth.cgi").mock(
         return_value=httpx.Response(200, json={
             "success": True,
             "data": {"sid": "test-sid", "synotoken": "test-token", "device_id": "dev-123"}
@@ -32,7 +32,7 @@ async def test_login_returns_session(syno_cfg, tmp_data_dir):
 @respx.mock
 @pytest.mark.asyncio
 async def test_login_raises_on_failure(syno_cfg, tmp_data_dir):
-    respx.get("https://nas.example.com:5001/webapi/auth.cgi").mock(
+    respx.post("https://nas.example.com:5001/webapi/auth.cgi").mock(
         return_value=httpx.Response(200, json={"success": False, "error": {"code": 400}})
     )
     target = SynologyDeployer(syno_cfg, "test-cert", "example.com")
@@ -58,7 +58,7 @@ async def test_import_timeout_but_cert_landed_is_success(syno_cfg, tmp_data_dir,
         side_effect=httpx.ReadTimeout("")
     )
     # Verification re-login succeeds and the CRT list shows our cert landed.
-    respx.get("https://nas.example.com:5001/webapi/auth.cgi").mock(
+    respx.post("https://nas.example.com:5001/webapi/auth.cgi").mock(
         return_value=httpx.Response(200, json={"success": True,
                                                "data": {"sid": "s", "device_id": "d"}})
     )
@@ -90,7 +90,7 @@ async def test_import_timeout_and_cert_absent_reraises(syno_cfg, tmp_data_dir, m
     respx.post("https://nas.example.com:5001/webapi/entry.cgi").mock(
         side_effect=httpx.ReadTimeout("")
     )
-    respx.get("https://nas.example.com:5001/webapi/auth.cgi").mock(
+    respx.post("https://nas.example.com:5001/webapi/auth.cgi").mock(
         return_value=httpx.Response(200, json={"success": True,
                                                "data": {"sid": "s", "device_id": "d"}})
     )
@@ -119,7 +119,7 @@ async def test_deploy_emits_steps(syno_cfg, tmp_data_dir):
               lego_chain_path("example.com")):
         p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(b"dummy")
 
-    respx.get("https://nas.example.com:5001/webapi/auth.cgi").mock(
+    respx.post("https://nas.example.com:5001/webapi/auth.cgi").mock(
         return_value=httpx.Response(200, json={"success": True,
                                                "data": {"sid": "s", "device_id": "d"}}))
     respx.post("https://nas.example.com:5001/webapi/entry.cgi").mock(

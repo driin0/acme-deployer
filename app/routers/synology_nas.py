@@ -159,7 +159,7 @@ async def nas_services(nas_id: str, selected: str = "", _=Depends(require_auth))
     await ensure_pinned(nas.id, nas.host, nas.port)
     try:
         async with synology_client(nas.id, nas.host, nas.port, timeout=15) as client:
-            resp = await client.get(f"{base_url}/auth.cgi", params=login_params)
+            resp = await client.post(f"{base_url}/auth.cgi", data=login_params)
             login_data = resp.json()
     except Exception as exc:
         return _wrap(f'<span style="color:var(--danger)">{t("synology.unreachable", error=exc)}</span>')
@@ -380,7 +380,7 @@ async def _syno_logout(base_url: str, sid: str) -> None:
     # discovery flow) we don't want this call to fail loudly.
     try:
         async with httpx.AsyncClient(verify=False, timeout=10) as client:
-            await client.get(f"{base_url}/auth.cgi", params={
+            await client.post(f"{base_url}/auth.cgi", data={
                 "api": "SYNO.API.Auth", "version": 6, "method": "logout", "_sid": sid,
             })
     except Exception:
@@ -443,7 +443,7 @@ async def _nas_from_form(form, existing: SynologyNas | None) -> tuple[SynologyNa
             # During onboarding the cert isn't pinned yet — TOFU happens
             # after the form succeeds. Accept verify=False here.
             async with httpx.AsyncClient(verify=False, timeout=60) as client:
-                resp = await client.get(url, params=login_params)
+                resp = await client.post(url, data=login_params)
                 return resp.json()
 
         # Primary attempt
