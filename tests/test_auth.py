@@ -37,6 +37,9 @@ def test_setup_token_single_use(tmp_data_dir):
 def test_get_msal_app_builds_confidential_client(tmp_data_dir, tmp_path, mocker):
     """_get_msal_app must use cert credentials, not client_secret."""
     import msal
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+
     from app.auth import _get_msal_app
 
     # Prevent network calls during authority discovery
@@ -49,7 +52,13 @@ def test_get_msal_app_builds_confidential_client(tmp_data_dir, tmp_path, mocker)
     )
 
     key_file = tmp_path / "key.pem"
-    key_file.write_bytes(b"fake-key")
+    # msal >= 1.40 parses the key on construction, so it has to be a real one
+    key_file.write_bytes(
+        rsa.generate_private_key(public_exponent=65537, key_size=2048).private_bytes(
+            serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption(),
+        )
+    )
 
     class FakeCfg:
         class auth:
