@@ -148,6 +148,10 @@ async def fortinet_update(device_id: str, request: Request, _=Depends(require_au
     idx = next(i for i, d in enumerate(cfg.fortinet_devices) if d.id == device_id)
     cfg.fortinet_devices[idx] = dev
     save_config(cfg)
+    if dev.tls_mode == "tofu" and existing.tls_mode != "tofu":
+        # A pin from an earlier TOFU period may name a cert replaced since.
+        from app.fortinet.tls import clear_pinned
+        clear_pinned(device_id, dev.host)
     return RedirectResponse("/fortinet/devices", status_code=303)
 
 

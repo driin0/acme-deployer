@@ -133,3 +133,31 @@ def test_fortinet_appears_in_cert_edit_form(authed_client, tmp_data_dir):
     assert 'name="fortinet_id" value="fg01"' in resp.text
     assert 'name="fortinet_admin_fg01"' in resp.text
     assert 'name="fortinet_sslvpn_fg01"' in resp.text
+
+
+@pytest.mark.parametrize("before,kept", [("system", False), ("tofu", True)])
+def test_switching_to_tofu_starts_from_a_fresh_pin(authed_client, before, kept):
+    """A pin left from an earlier TOFU period names a certificate the appliance
+    may have replaced since. Saving a device already in TOFU must keep it."""
+    from app.config import (
+        FortinetDevice, _invalidate_config_cache, encrypt_value, load_config, save_config,
+    )
+    from app.fortinet.tls import pinned_cert_path
+
+    cfg = load_config()
+    cfg.fortinet_devices.append(FortinetDevice(
+        id="abc", name="t", host="192.0.2.10",
+        api_token=encrypt_value("tok"), tls_mode=before,
+    ))
+    save_config(cfg)
+    _invalidate_config_cache()
+    pin = pinned_cert_path("abc", "192.0.2.10")
+    pin.write_text("old pin")
+
+    resp = authed_client.post(
+        "/ui/fortinet/devices/abc",
+        data={"name": "t", "host": "192.0.2.10", "port": "443", "tls_mode": "tofu"},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 303
+    assert pin.exists() is kept

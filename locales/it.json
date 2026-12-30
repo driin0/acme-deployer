@@ -550,6 +550,8 @@
   "fortinet.diag.tls_verify_failed": "Verifica TLS fallita",
   "fortinet.diag.tls_not_trusted": "Il certificato dell'apparato non è considerato attendibile dalle CA pubbliche.",
   "fortinet.diag.tls_switch_tofu": "Passa a «TOFU pinning» (consigliato per apparati con certificato autofirmato).",
+  "fortinet.diag.tls_expired": "Il certificato dell'apparato è scaduto.",
+  "fortinet.diag.tls_expired_use_tofu": "Passa a «TOFU pinning» per installare il nuovo certificato, poi torna alla modalità attuale.",
   "fortinet.diag.pin_mismatch": "Pin TLS non corrispondente",
   "fortinet.diag.pin_changed": "Il certificato dell'apparato è cambiato dal primo contatto.",
   "fortinet.diag.pin_readd": "Elimina e riaggiungi il dispositivo per rifare il pin (solo se ritieni attendibile il nuovo certificato).",

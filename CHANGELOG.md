@@ -10,6 +10,22 @@ here because the behaviour they describe is still the behaviour you get.
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- **A FortiGate whose certificate had expired could not receive the new one.**
+  With TOFU pinning the deploy failed with `certificate has expired` even
+  though the certificate was exactly the pinned one. The pin now identifies
+  the appliance regardless of dates; any other certificate is still refused.
+- **Replacing the FortiGate admin certificate left the pin behind**, so the
+  next step (SSL-VPN) or the next renewal failed with `unable to get local
+  issuer certificate`. The pin now follows the certificate being deployed.
+- The connection test in system CA mode says when the certificate has expired,
+  instead of calling it untrusted.
+- Switching a FortiGate back to TOFU pinning starts from a fresh pin, rather
+  than one left from an earlier period.
+
 ## [0.2.2] — 2026-09-10
 
 ### Fixed

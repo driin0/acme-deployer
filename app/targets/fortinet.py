@@ -25,7 +25,9 @@ from typing import Literal
 import httpx
 
 from app.config import FortinetDevice, FortinetTarget, decrypt_value, load_config
-from app.fortinet.tls import ensure_pinned, fortinet_verify
+from app.fortinet.tls import (
+    add_pinned, ensure_pinned, fortinet_verify, settle_pinned,
+)
 from app.i18n import t
 from app.steps import NullStepRecorder
 from app.targets.base import DeployTarget
@@ -102,12 +104,22 @@ class FortinetDeployer(DeployTarget):
             await ensure_pinned(self.device.id, self.device.host, self.device.port)
         with recorder.step("deploy", t("step.forti.import", host=host)):
             new_certname = await self._import_cert()
+        # The admin cert is the one the REST API itself serves: from the switch
+        # on, every call meets the new cert, so the pin has to know it already.
+        move_pin = self.cfg.as_admin_cert and self.device.tls_mode == "tofu"
+        if move_pin:
+            from app.engine import lego_cert_path
+
+            cert_pem = lego_cert_path(self.primary_domain).read_text()
+            add_pinned(self.device.id, host, cert_pem)
         if self.cfg.as_admin_cert:
             with recorder.step("deploy", t("step.forti.admin", host=host)):
                 await self._set_admin_cert(new_certname)
         if self.cfg.as_ssl_vpn_cert:
             with recorder.step("deploy", t("step.forti.sslvpn", host=host)):
                 await self._set_ssl_vpn_cert(new_certname)
+        if move_pin:
+            await settle_pinned(self.device.id, host, self.device.port, cert_pem)
         logger.info(
             "fortinet deploy ok: device=%s certname=%s admin=%s sslvpn=%s",
             self.device.host, new_certname,
@@ -258,6 +270,13 @@ def _friendly_connect_error(exc: Exception, device: FortinetDevice) -> TestResul
     cls = type(exc).__name__
 
     if "certificate_verify_failed" in msg or "ssl: certificate" in msg:
+        if device.tls_mode == "system" and "has expired" in msg:
+            return TestResult(
+                ok=False, severity="warn",
+                title=t('fortinet.diag.tls_verify_failed'),
+                detail=t('fortinet.diag.tls_expired'),
+                suggestion=t('fortinet.diag.tls_expired_use_tofu'),
+            )
         if device.tls_mode == "system":
             return TestResult(
                 ok=False, severity="warn",

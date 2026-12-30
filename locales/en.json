@@ -550,6 +550,8 @@
   "fortinet.diag.tls_verify_failed": "TLS verification failed",
   "fortinet.diag.tls_not_trusted": "The appliance's certificate is not trusted by public CAs.",
   "fortinet.diag.tls_switch_tofu": "Switch to 'TOFU pinning' (recommended for self-signed appliances).",
+  "fortinet.diag.tls_expired": "The appliance's certificate has expired.",
+  "fortinet.diag.tls_expired_use_tofu": "Switch to 'TOFU pinning' to deploy the new certificate, then switch back.",
   "fortinet.diag.pin_mismatch": "TLS pin mismatch",
   "fortinet.diag.pin_changed": "The appliance's certificate changed since first contact.",
   "fortinet.diag.pin_readd": "Delete and re-add the device to re-pin (only if you trust the new cert).",
