@@ -79,7 +79,7 @@ async def test_deploy_imports_cert(tmp_data_dir):
 
     assert import_route.called
     body = import_route.calls.last.request.read().decode()
-    assert '"name":"acme-deployer-mycert-' in body
+    assert '"name":"acme-mycert-' in body
     assert '"range":"global"' in body
     assert '"certificate":"-----BEGIN CERTIFICATE-----' in body
     assert '"private-key":"-----BEGIN PRIVATE KEY-----' in body
@@ -110,9 +110,9 @@ async def test_deploy_with_admin_and_sslvpn_assignment(tmp_data_dir):
     assert admin_route.called
     assert ssl_route.called
     admin_body = admin_route.calls.last.request.read().decode()
-    assert '"admin-server-cert":"acme-deployer-mycert-' in admin_body
+    assert '"admin-server-cert":"acme-mycert-' in admin_body
     ssl_body = ssl_route.calls.last.request.read().decode()
-    assert '"servercert":"acme-deployer-mycert-' in ssl_body
+    assert '"servercert":"acme-mycert-' in ssl_body
 
 
 @pytest.mark.asyncio
@@ -260,3 +260,28 @@ async def test_vdom_param_propagated(tmp_data_dir):
     assert route.called
     qs = route.calls.last.request.url.query.decode()
     assert "vdom=root" in qs
+
+
+@pytest.mark.parametrize("cert_name,expected", [
+    ("mycert", "acme-mycert-20261230-140214"),
+    ("*.example.com", "acme-*.example.com-20261230-140214"),
+    ("a-long-name.example.com", None),
+])
+def test_certname_keeps_the_whole_timestamp(cert_name, expected):
+    """FortiOS cuts names at 35 characters without an error. It used to cut the
+    timestamp, so two deploys on one day (or month) asked for the same name."""
+    from datetime import datetime, timezone
+    from app.targets.fortinet import _certname
+    name = _certname(cert_name, datetime(2026, 12, 30, 14, 2, 14, tzinfo=timezone.utc))
+    assert len(name) <= 35
+    assert name.endswith("-20261230-140214")
+    assert name.startswith("acme-")
+    if expected:
+        assert name == expected
+
+
+def test_shortened_certnames_stay_distinct():
+    from datetime import datetime, timezone
+    from app.targets.fortinet import _certname
+    now = datetime.now(timezone.utc)
+    assert _certname("www.example.com", now) != _certname("www.example.org", now)

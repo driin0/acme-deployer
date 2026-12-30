@@ -10,13 +10,14 @@ Operations:
        - the admin GUI (PUT /api/v2/cmdb/system/global { "admin-server-cert": ... })
        - the SSL-VPN listener (PUT /api/v2/cmdb/vpn.ssl/settings { "servercert": ... })
 
-Cert naming: `acme-deployer-<cert_name>-YYYYMMDD-HHMMSS` so each upload is
+Cert naming: `acme-<cert_name>-YYYYMMDD-HHMMSS` so each upload is
 a fresh entry; the previous one stays in the cmdb until the operator
 trims it. We don't auto-delete because other policies (SSL inspection,
 explicit references) may still point at the previous cert.
 """
 from __future__ import annotations
 
+import hashlib
 import logging
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -87,6 +88,24 @@ def _params(device: FortinetDevice) -> dict[str, str]:
     return {"vdom": device.vdom} if device.vdom else {}
 
 
+# FortiOS cuts longer certificate names without an error.
+_CERTNAME_MAX = 35
+
+
+def _certname(cert_name: str, now: datetime) -> str:
+    """Name for one upload, with the timestamp always whole.
+
+    A cert name that does not fit is shortened and given a short hash, so two
+    names sharing a beginning stay distinct.
+    """
+    suffix = now.strftime("-%Y%m%d-%H%M%S")
+    room = _CERTNAME_MAX - len("acme-") - len(suffix)
+    if len(cert_name) > room:
+        digest = hashlib.sha256(cert_name.encode()).hexdigest()[:4]
+        cert_name = f"{cert_name[:room - 5]}-{digest}"
+    return f"acme-{cert_name}{suffix}"
+
+
 class FortinetDeployer(DeployTarget):
     def __init__(self, cfg: FortinetTarget, cert_name: str, primary_domain: str):
         self.cfg = cfg
@@ -141,8 +160,7 @@ class FortinetDeployer(DeployTarget):
         cert_pem = lego_cert_path(self.primary_domain).read_text()
         key_pem = lego_key_path(self.primary_domain).read_text()
 
-        ts = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-        certname = f"acme-deployer-{self.cert_name}-{ts}"
+        certname = _certname(self.cert_name, datetime.now(timezone.utc))
 
         payload = {
             "name": certname,

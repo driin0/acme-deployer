@@ -10,6 +10,17 @@ here because the behaviour they describe is still the behaviour you get.
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- **Two deploys to a FortiGate could ask for the same certificate name.**
+  FortiOS cuts names at 35 characters without an error, and what it cut was
+  the timestamp: a second deploy on the same day, or for longer names in the
+  same month, collided with the first. Uploads are now named
+  `acme-<name>-<timestamp>` and always fit, shortening `<name>` if needed.
+  Certificates already on the appliance keep their names.
+
 ## [0.2.3] — 2026-12-30
 
 ### Security
@@ -225,6 +236,7 @@ First public release, under AGPL-3.0.
   files under `data/lego/`; if names changed, force a renewal afterwards.
 - Changing the SharePoint `library` does not migrate the backups already there.
 
+[Unreleased]: https://github.com/driin0/acme-deployer/compare/v0.2.3...HEAD
 [0.2.3]: https://github.com/driin0/acme-deployer/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/driin0/acme-deployer/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/driin0/acme-deployer/compare/v0.2.0...v0.2.1
